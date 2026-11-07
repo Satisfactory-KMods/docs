@@ -27,15 +27,20 @@ does not load `node_modules`.
 A minimal entry contains one default handler:
 
 ```ts
-import { defineHandler } from "@sf-kmods/kdataforgejs";
+import { ctx, defineHandler, defineMeta } from "@sf-kmods/kdataforgejs";
 
-export default defineHandler(async (ctx) => {
+export const meta = defineMeta({ capabilities: [] });
+
+export default defineHandler(async () => {
   console.info("loaded", ctx.catalog().digest);
 });
 ```
 
-KDataForge derives the script identity from the pack ref and `scripts/main.ts`. `meta` is optional and requests extra
-capabilities only when the script needs them.
+KDataForge derives the script identity from the pack ref and `scripts/main.ts`. Keep the exported `meta` declaration;
+its `capabilities` array requests extra capabilities and can be empty.
+
+Import `ctx` in each module that uses the context. Helpers and callbacks share the entry's context without passing a
+parameter; each script realm has its own context. Existing handlers that accept a `ctx` parameter remain compatible.
 
 [Set up a KDataForgeJS project](/kdataforge/features/kdataforgejs/project-setup) covers project layout, game-data import,
 generated types, capabilities, supported imports, and every CLI check.
@@ -45,6 +50,7 @@ generated types, capabilities, supported imports, and every CLI check.
 The generated `satisfactory` module contains class symbols from the active reflection export:
 
 ```ts
+import { ctx } from "@sf-kmods/kdataforgejs";
 import { FGItemDescriptor } from "satisfactory";
 
 const itemClass = ctx.getClass(
@@ -69,12 +75,15 @@ property proxies, casts, native functions, and non-reflected C++ members.
 Generated hooks attach directly to class symbols:
 
 ```ts
+import { HookPhase } from "@sf-kmods/kdataforgejs";
+
+import { ctx } from "@sf-kmods/kdataforgejs";
 import { BP_WaterTurbineNode } from "satisfactory";
 
 ctx.hook(
   BP_WaterTurbineNode,
   BP_WaterTurbineNode.hooks.ReceiveBeginPlay,
-  "after",
+  HookPhase.After,
   ({ target }) => {
     if (target === undefined) return;
     target.mNodeSlowPowerOutput.set(60);
@@ -93,14 +102,17 @@ delegates, timers, cleanup bags, and `/kdf reload`.
 Scripts can import verified pack files and call typed KDataForge handlers:
 
 ```ts
+import { ResourceForm, StackSize } from "@sf-kmods/kdataforgejs";
+
+import { ctx } from "@sf-kmods/kdataforgejs";
 import { FGItemDescriptor } from "satisfactory";
 
 const item = ctx.createItem({
   id: "my-pack.rare-part",
   parent: FGItemDescriptor,
   displayName: { namespace: "my-pack", key: "rare-part", source: "Rare Part" },
-  form: "solid",
-  stackSize: "medium",
+  form: ResourceForm.Solid,
+  stackSize: StackSize.Medium,
 });
 ```
 

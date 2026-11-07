@@ -33,12 +33,14 @@ ctx.unregisterEvent("example.event");
 Hooks hang off their generated class symbol:
 
 ```ts
+import { HookPhase } from "@sf-kmods/kdataforgejs";
+
 import { BP_WaterTurbineNode } from "satisfactory";
 
 ctx.hook(
   BP_WaterTurbineNode,
   BP_WaterTurbineNode.hooks.ReceiveBeginPlay,
-  "after",
+  HookPhase.After,
   ({ target }) => {
     if (target === undefined) return;
     target.mNodeSlowPowerOutput.set(60);

@@ -10,6 +10,11 @@ without executing them or loading a pack `tsconfig` plugin.
 
 ## TypeScript intelligence
 
+Use `import { ctx } from "@sf-kmods/kdataforgejs"` in entry and helper modules. The SDK types it as `Context`;
+the editor analyzes its API calls for capability usage and content references just as it analyzes a handler's context
+parameter. Import aliases and static re-exports preserve that analysis. Refresh generated game data after updating
+the runtime and SDK so older pack-local declarations expose the new export.
+
 - Hover shows known capability, authority, lifecycle, quota, SDK, and catalog facts. Missing metadata
   stays `unknown`; it is never inferred from a type name.
 - CodeLens compares declared capabilities with statically used and default-granted capabilities.

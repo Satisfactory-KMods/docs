@@ -8,6 +8,79 @@ sidebar:
 KDataForgeJS provider ABI 13 adds bounded authoring helpers. TypeScript declarations help discovery;
 native capability, authority, lifecycle, generation, deadline, and quota checks remain authoritative.
 
+## Import the context
+
+```ts
+import { ctx, defineHandler, defineMeta } from "@sf-kmods/kdataforgejs";
+
+export const meta = defineMeta({ capabilities: [] });
+
+export default defineHandler(async () => {
+  console.info("loaded", ctx.catalog().digest);
+});
+```
+
+`ctx` is an exported `const` with the generated `Context` type. Local modules can import it directly instead of
+receiving a context parameter. It is the same frozen context object for the entire script realm, including hooks,
+timers, and promise callbacks. Other realms have their own contexts; reload retires the old realm and its handles.
+
+The context is installed before script modules are evaluated. Calls still require their usual capabilities,
+authority, lifecycle phase, and live handles. Importing the context does not extend a realm's lifetime.
+
+Existing default handlers with a context parameter remain supported and receive the same object as the import.
+To migrate, import `ctx`, remove the context parameter from the handler and local helpers, and stop passing it at
+their call sites. Update KDataForgeJS and the SDK together, then run `kdf game-data` to refresh existing generated
+declarations before using the new export.
+
+## Runtime enums
+
+Import enum values from the built-in module when inspecting catalog descriptors or choosing a comparison operator:
+
+```ts
+import { CompareOperator, ctx, defineHandler, defineMeta, TargetKind } from "@sf-kmods/kdataforgejs";
+
+export const meta = defineMeta({ capabilities: [] });
+
+export default defineHandler(async () => {
+  const actorTargets = ctx.catalog().targets.filter((target) => target.kind === TargetKind.Actor);
+  console.info("actor descriptors available", ctx.compare(actorTargets.length, CompareOperator.Greater, 0));
+});
+```
+
+These exports are real, frozen enum objects at runtime. Use ordinary imports when reading their members;
+`import type` only supplies a type annotation. Numeric values match the native API and support TypeScript's numeric
+reverse lookup, for example `TargetKind[TargetKind.Actor] === "Actor"`.
+
+| Enum | Members and values |
+| --- | --- |
+| `TypeKind` | `Value = 0`, `Struct = 1`, `Object = 2`, `Class = 3`, `Enum = 4` |
+| `MemberAccess` | `None = 0`, `Read = 1`, `Write = 2`, `ReadWrite = 3` |
+| `InvocationKind` | `None = 0`, `Static = 1`, `Member = 2`, `Custom = 3` |
+| `CallEffect` | `None = 0`, `ReadOnly = 1`, `ReversibleMutation = 2`, `IrreversibleMutation = 3` |
+| `TargetKind` | `Realm = 0`, `Class = 1`, `CDO = 2`, `Actor = 3`, `Behavior = 4` |
+| `TargetCardinality` | `One = 0`, `Many = 1` |
+| `Authority` | `Server = 0`, `ClientCosmetic = 1`, `Both = 2` |
+| `ThreadAffinity` | `GameThreadOnly = 0`, `AnyThread = 1` |
+| `LifecyclePhase` | `Initialization = 0`, `WorldReady = 1`, `Runtime = 2` |
+
+`CompareOperator` is a string enum. Its descriptive members and supported alternative spellings are:
+
+| Member | Value | Alternative members and values |
+| --- | --- | --- |
+| `Equal` | `"equals"` | `EqualSymbol = "=="` |
+| `NotEqual` | `"notEquals"` | `NotEqualSymbol = "!="` |
+| `Less` | `"less"` | `LessSymbol = "<"` |
+| `LessOrEqual` | `"lessOrEqual"` | `LessOrEqualSymbol = "<="` |
+| `Greater` | `"greater"` | `GreaterThan = "greaterThan"`, `GreaterSymbol = ">"` |
+| `GreaterOrEqual` | `"greaterOrEqual"` | `GreaterOrEqualSymbol = ">="` |
+
+For migration, replace constants such as `3` with `TargetKind.Actor` and operators such as `">="` with
+`CompareOperator.GreaterOrEqual`. Numeric descriptor values remain unchanged. TypeScript calls use enum members;
+serialized values keep their existing spellings. String enums do not have numeric reverse mappings.
+
+Update KDataForgeJS and the SDK together, then run `kdf game-data` to refresh generated declarations in existing
+projects. Older declaration snapshots do not expose these names as runtime values.
+
 ## Hooks and delivery
 
 `ctx.hookOnce(...)` removes itself before its first matching callback. `ctx.hook(...)` accepts
@@ -79,3 +152,74 @@ files and 8 MiB per pack. Sandbox state is server-local and must not drive peer-
 
 Structured parsing/stringification is bounded to depth 16 and 2048 nodes. Returned data is deeply
 frozen. Pack code getters, proxies, iterators, YAML tags, and custom constructors are not executed.
+
+## Closed API choices
+
+Import these as values from `@sf-kmods/kdataforgejs`. Every member exists in the runtime module.
+Use the named member instead of a raw string, including object discriminants and schema-derived documents.
+
+| Enum | Members |
+| --- | --- |
+| `ImportKind` | `Text`, `Yaml`, `Binary`, `Image`, `Audio` |
+| `HookPhase` | `Before`, `After`, `Replace` |
+| `ConditionBehavior` | `And`, `Or` |
+| `TagMatch` | `All`, `Any` |
+| `ConditionOutcome` | `Match`, `NoMatch`, `Deferred`, `Invalid` |
+| `EventScalarType` | `Boolean`, `Int64`, `Number`, `String`, `UInt64` |
+| `NumericSign` | `Negative`, `Positive` |
+| `Ordering` | `Less`, `Equal`, `Greater` |
+| `SemVerRelease` | `Major`, `Minor`, `Patch`, `Prerelease` |
+| `ResourceForm` | `Solid`, `Liquid`, `Gas` |
+| `StackSize` | `One`, `Small`, `Medium`, `Big`, `Huge`, `Fluid` |
+| `ContentKind` | `Item`, `Recipe` |
+| `DiagnosticSeverity` | `Info`, `Warning`, `Error` |
+| `DeliveryMode` | `Immediate`, `Debounce`, `Throttle` |
+| `ActorChangeKind` | `Added`, `Removed` |
+| `AsyncResultStatus` | `Fulfilled`, `Rejected` |
+| `LifecycleEvent` | `WorldReady`, `Travel`, `Shutdown` |
+| `DocumentType` | `Asset`, `CategoryReorder`, `Cdo`, `Class`, `Config`, `Curve`, `Localization`, `Item`, `Resource`, `Building`, `Unlock`, `Recipe`, `Schematic`, `Research`, `Mam`, `Sound`, `Sublevel`, `DataAsset`, `EventRule`, `GameTag`, `ResourceNode`, `SinkPoints` |
+| `CurveType` | `Float`, `Vector` |
+| `CategoryKind` | `Items`, `Recipe`, `Schematic`, `Settings` |
+| `ActorAction` | `Destroy`, `Dismantle` |
+| `ClassScope` | `Any`, `Blueprint`, `Native` |
+| `PropertyOperation` | `Add`, `Append`, `AppendUnique`, `Clamp`, `Clear`, `Copy`, `Divide`, `Duplicate`, `Insert`, `Max`, `Min`, `Move`, `Multiply`, `Prepend`, `Remove`, `RemoveAt`, `ReplaceRefs`, `Replace`, `Reverse`, `Set`, `Sort`, `Subtract`, `Swap`, `Unique`, `UpdateWhere` |
+| `ConfigFieldKind` | `Text`, `Number`, `Boolean`, `Select` |
+| `ConfigApplyMode` | `Hot`, `Cold` |
+| `ConfigValueType` | `String`, `Text`, `Name`, `Tag`, `Int8`, `Int16`, `Int32`, `Int64`, `Uint8`, `Float`, `Double`, `Bool` |
+| `NumberDisplayMode` | `Slider`, `Input` |
+| `CurveExtrapolation` | `None`, `Constant`, `Linear`, `Cycle`, `CycleWithOffset`, `Oscillate` |
+| `CurveInterpolation` | `Constant`, `Linear`, `Cubic` |
+| `CurveTangentMode` | `Auto`, `SmartAuto`, `User`, `Break` |
+| `CurveTangentWeightMode` | `None`, `Arrive`, `Leave`, `Both` |
+| `EventRuleEvent` | `WorldReady`, `SchematicPurchased` |
+| `ResourcePurity` | `Impure`, `Normal`, `Pure` |
+| `ResourceNodeKind` | `Node`, `FrackingSatellite`, `FrackingCore`, `Geyser`, `Deposit` |
+| `SinkTrack` | `Default`, `Exploration` |
+| `Capability` | `SchematicsRead`, `OverridesTemporary`, `FilesWrite`, `DatatablesWrite`, `DatatablesRead`, `BehaviorRuntime`, `ClassesDefine`, `ConfigRead`, `ConditionsEvaluate`, `DiagnosticsWrite`, `DocumentsApply`, `EventsCustom`, `ImportsRead`, `ItemsDefine`, `ItemsRead`, `NativeCall`, `NativeHook`, `NativeRead`, `NativeWrite`, `RecipesDefine`, `RecipesRead`, `ReflectionCall`, `ReflectionRead`, `ReflectionWrite`, `ScriptAdmin`, `WorldRead` |
+
+`HookPhase.Before` and `.After` use observation callbacks; `.Replace` uses a replacement callback.
+`DeliveryMode.Debounce` and `.Throttle` still require `seconds`. Use `ActorChangeKind` and
+`AsyncResultStatus` to narrow the corresponding object unions.
+
+Built-in capability members are typed by `Capability`. Provider capabilities and handler IDs remain
+extensible through `CapabilityMap` and `HandlerDocumentMap`; importing an enum does not grant access.
+Use a direct named `Capability` import (an import alias is supported) inside `defineMeta`. Computed
+access, spreads, local lookalikes and duplicate IDs are rejected.
+
+### Migrating a pack
+
+Update the runtime, SDK, CLI and VS Code extension together, then run `kdf game-data` and `kdf sync`.
+Replace the old arguments and fields as follows, and run `kdf check`:
+
+| Old TypeScript value | Replacement |
+| --- | --- |
+| `ctx.import("yaml", path)` | `ctx.import(ImportKind.Yaml, path)` |
+| `"kdf.imports.read"` in meta | `Capability.ImportsRead` |
+| `"after"` hook phase | `HookPhase.After` |
+| `form: "solid"` | `form: ResourceForm.Solid` |
+| `type: "cdo"` | `type: DocumentType.Cdo` |
+| `op: "set"` | `op: PropertyOperation.Set` |
+| `mode: "debounce"` | `mode: DeliveryMode.Debounce` |
+
+YAML and JSON keep their current scalar values. Open IDs, paths, nullable values, and structural
+unions keep their existing types. Standard JavaScript choices such as `String.normalize` stay standard.

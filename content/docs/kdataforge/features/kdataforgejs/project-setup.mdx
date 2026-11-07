@@ -47,33 +47,40 @@ path. Do not add a script ID.
 Write `scripts/main.ts` with a default handler:
 
 ```ts
-import { defineHandler } from "@sf-kmods/kdataforgejs";
+import { ctx, defineHandler, defineMeta } from "@sf-kmods/kdataforgejs";
 
-export default defineHandler(async (ctx) => {
+export const meta = defineMeta({ capabilities: [] });
+
+export default defineHandler(async () => {
   console.info("loaded", ctx.catalog().digest);
 });
 ```
 
-`defineHandler` supplies the generated `Context` type. A separate context interface will drift from the runtime API.
+`ctx` is the typed context for this script realm. Import it wherever it is needed, including local helper modules;
+there is no need to pass it through function parameters. Use the generated `Context` type rather than defining a
+separate interface. The existing `defineHandler(async (ctx) => ...)` form remains supported and receives the same object.
 
 ## Request capabilities when needed
 
 Reflected reads and writes are available by default. Other operations require static metadata in the entry file:
 
 ```ts
+import { Capability } from "@sf-kmods/kdataforgejs";
+
 import { defineHandler, defineMeta } from "@sf-kmods/kdataforgejs";
 
 export const meta = defineMeta({
-  capabilities: ["kdf.items.define", "kdf.imports.read"],
+  capabilities: [Capability.ItemsDefine, Capability.ImportsRead],
 });
 
-export default defineHandler(async (ctx) => {
+export default defineHandler(async () => {
   // ...
 });
 ```
 
 Capability values must be unique string literals. KDataForge rejects computed arrays, spreads, and metadata fields it
-does not know. Omit `meta` when the script needs no extra capability.
+does not know. Keep `meta` with `capabilities: []` when the script needs no extra capability. Import `defineMeta` and
+`defineHandler` together from the SDK in the entry file.
 
 ## Import game data
 

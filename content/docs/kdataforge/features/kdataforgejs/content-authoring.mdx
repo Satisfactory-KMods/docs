@@ -14,23 +14,27 @@ events. A static document remains easier to inspect when it needs no code.
 `image`, and `audio`.
 
 ```ts
-const settings = ctx.import("yaml", "settings.yml");
-const sound = ctx.import("audio", "alert.ogg");
+import { ImportKind } from "@sf-kmods/kdataforgejs";
+
+const settings = ctx.import(ImportKind.Yaml, "settings.yml");
+const sound = ctx.import(ImportKind.Audio, "alert.ogg");
 ```
 
 Paths are pack-relative. KDataForge validates the normalized path, kind, SHA-256 digest, and size before returning a
 value. URLs and absolute paths are rejected.
 
-Use literal arguments so `kdf sync` can add the import and digest to `pack.yml`. Dynamic import paths cannot receive
+Use a direct imported `ImportKind` member and a literal path so `kdf sync` can add the import and digest to `pack.yml`. Dynamic import paths cannot receive
 authority automatically.
 
 ## Apply a document
 
 ```ts
-const document = ctx.import("yaml", "balance.cdo.yml");
+import { DocumentType, ImportKind } from "@sf-kmods/kdataforgejs";
+
+const document = ctx.import(ImportKind.Yaml, "balance.cdo.yml");
 
 if (isCdoDocument(document)) {
-  ctx.applyDocument("cdo", document);
+  ctx.applyDocument(DocumentType.Cdo, document);
 }
 ```
 
@@ -45,8 +49,10 @@ dataasset, eventrule, gametag, item, recipe, research, resource, resource node, 
 and unlock documents. Existing item/recipe helpers and dynamic class definitions keep their current API.
 
 ```ts
-ctx.applyDocument("schematic", {
-  type: "schematic",
+import { DocumentType } from "@sf-kmods/kdataforgejs";
+
+ctx.applyDocument(DocumentType.Schematic, {
+  type: DocumentType.Schematic,
   schematics: [{ id: "Schematic_MyPack_Inventory", inventorySlots: 3 }],
 });
 ```
@@ -62,14 +68,16 @@ The flag is off by default. Re-run `kdf game-data` without it to regenerate gene
 ## Create an item
 
 ```ts
+import { ResourceForm, StackSize } from "@sf-kmods/kdataforgejs";
+
 import { EResourceForm, FGItemDescriptor } from "satisfactory";
 
 const item = ctx.createItem({
   id: "my-pack.rare-part",
   parent: FGItemDescriptor,
   displayName: { namespace: "my-pack", key: "rare-part", source: "Rare Part" },
-  form: "solid",
-  stackSize: "medium",
+  form: ResourceForm.Solid,
+  stackSize: StackSize.Medium,
   properties: { mForm: EResourceForm.RF_SOLID },
   extra: { mSubCategories: [MyCategory] },
 });
@@ -100,8 +108,10 @@ Recipes support `createRecipe`, `updateRecipe`, `removeRecipe`, and `extra` prop
 ## Define a dynamic class
 
 ```ts
+import { DocumentType } from "@sf-kmods/kdataforgejs";
+
 const dynamicClass = ctx.defineClass({
-  type: "class",
+  type: DocumentType.Class,
   classes: [{
     id: "Actor_MyPack_RuntimeClass",
     parent: "/Script/Engine.Actor",

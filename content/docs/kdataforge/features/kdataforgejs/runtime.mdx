@@ -16,7 +16,7 @@ The built-in module also exports 154 common helpers in nine typed groups. See th
 A script can check what is installed before it touches content from another mod or pack:
 
 ```ts
-import { semver } from "@sf-kmods/kdataforgejs";
+import { ctx, semver } from "@sf-kmods/kdataforgejs";
 
 if (ctx.isModLoaded("RefinedPower", ">=4.0.0")) {
   ctx.info("RefinedPower is available");
@@ -75,15 +75,17 @@ fields:
 ```
 
 ```ts
-import { defineHandler, defineMeta, type Subscription } from "@sf-kmods/kdataforgejs";
+import { Capability } from "@sf-kmods/kdataforgejs";
+
+import { ctx, defineHandler, defineMeta, type Subscription } from "@sf-kmods/kdataforgejs";
 
 export const meta = defineMeta({
-  capabilities: ["kdf.config.read", "kdf.conditions.evaluate"],
+  capabilities: [Capability.ConfigRead, Capability.ConditionsEvaluate],
 });
 
 const subscriptions: Subscription[] = [];
 
-export default defineHandler(async (ctx) => {
+export default defineHandler(async () => {
   console.info("effective enabled", ctx.config.get("enabled"));
   subscriptions.push(ctx.config.onChange("enabled", ({ value, previous }) => {
     console.info("effective value changed", previous, value);
@@ -100,7 +102,7 @@ when the new handler starts.
 
 `ctx.conditions.evaluate(mapOrMaps, behavior?)` requires `kdf.conditions.evaluate` and uses the same evaluator as YAML
 conditions. Supported fields are `gameVersion`, `hasMod`, `modVersion`, `hasClass`, `config`, and `ifNotMatch`.
-Keys inside one map use AND. For an array of maps, `behavior` is `"AND"` by default or `"OR"`.
+Keys inside one map use AND. For an array of maps, use `ConditionBehavior.And` (the default) or `ConditionBehavior.Or`.
 Config expressions can read `cfg:`, `session:`, `ags:`, and `option:` through their existing KDF grammar.
 Invalid conditions throw; a world-dependent value that is not ready throws `Unavailable` rather than returning false.
 The input is bounded to eight nested levels, 256 nodes and 16 KiB. `all` and `any` keep their existing boolean-only behavior.
@@ -111,16 +113,18 @@ Request `kdf.world.read`, import an actor class from `satisfactory`, and run que
 phase. Registering an observer in the entry handler is allowed; delivery starts in the runtime phase.
 
 ```ts
-import { defineHandler, defineMeta, type Subscription } from "@sf-kmods/kdataforgejs";
+import { ActorChangeKind, Capability, TagMatch } from "@sf-kmods/kdataforgejs";
+
+import { ctx, defineHandler, defineMeta, type Subscription } from "@sf-kmods/kdataforgejs";
 import { FGBuildableFactory } from "satisfactory";
 
-export const meta = defineMeta({ capabilities: ["kdf.world.read"] });
+export const meta = defineMeta({ capabilities: [Capability.WorldRead] });
 const subscriptions: Subscription[] = [];
 
-export default defineHandler(async (ctx) => {
+export default defineHandler(async () => {
   if (!ctx.isAuthority()) return;
   subscriptions.push(ctx.observeActors(FGBuildableFactory, (change) => {
-    if (change.kind === "added") console.info(change.actor.toString());
+    if (change.kind === ActorChangeKind.Added) console.info(change.actor.toString());
     else console.info("removed", change.path);
   }));
 
@@ -129,7 +133,7 @@ export default defineHandler(async (ctx) => {
       limit: 32,
       nameContains: "Constructor",
       tags: ["Factory"],
-      tagMatch: "all",
+      tagMatch: TagMatch.All,
       exactClass: false,
     });
     console.info("first page", page.actors.length);
@@ -143,7 +147,7 @@ export default defineHandler(async (ctx) => {
 
 Queries include subclasses in the current world unless `exactClass` is true. `findActors` returns
 `{ actors, nextCursor }`, sorted by object path. Options can filter by `nameContains`, `pathPrefix`, actor `tags`
-(`tagMatch: "all" | "any"`), exact class, and case sensitivity in addition to `limit` and `after`.
+(`TagMatch.All` or `TagMatch.Any`), exact class, and case sensitivity in addition to `limit` and `after`.
 The default page size is 64, the maximum is 256; `nextCursor: null` marks the last page. A cursor is only meaningful
 within the current live world. Results are not a frozen world snapshot across pages.
 
@@ -166,13 +170,15 @@ These APIs do not add client-side actor access or replication.
 `semver` is a pure helper group for Semantic Versioning 2.0 with npm-style ranges:
 
 ```ts
+import { SemVerRelease } from "@sf-kmods/kdataforgejs";
+
 import { semver } from "@sf-kmods/kdataforgejs";
 
 semver.satisfies("3.13.1", "^3.12.0"); // true
 semver.gt("1.10.0", "1.9.0"); // true, numeric precedence
 semver.sort(["2.0.0", "1.0.0-rc.1", "1.0.0"]); // ["1.0.0-rc.1", "1.0.0", "2.0.0"]
 semver.maxSatisfying(["1.0.0", "1.4.2", "2.0.0"], "^1.0.0"); // "1.4.2"
-semver.format(semver.inc("1.2.3", "minor")); // "1.3.0"
+semver.format(semver.inc("1.2.3", SemVerRelease.Minor)); // "1.3.0"
 ```
 
 See the [helper reference](/kdataforge/features/kdataforgejs/helpers#semver-16-helpers) for every function.
@@ -224,11 +230,17 @@ values use `number`.
 coercion. `ctx.conditions.all` and `ctx.conditions.any` combine boolean results:
 
 ```ts
+import { CompareOperator, ctx } from "@sf-kmods/kdataforgejs";
+
 const accepted = ctx.conditions.all([
-  ctx.compare(amount, ">=", 2),
+  ctx.compare(amount, CompareOperator.GreaterOrEqual, 2),
   ctx.conditions.any([isUnlocked, isAdmin]),
 ]);
 ```
+
+`CompareOperator` is a runtime enum; the supported string operators such as `">="` remain accepted. Descriptor enums
+such as `TargetKind.Actor` replace numeric constants without changing their values. See
+[runtime enums](/kdataforge/reference/kdataforgejs-api#runtime-enums) for all members and migration steps.
 
 The module also exports `all(values)` and `any(values)` for normal JavaScript truthiness. Use `ctx.conditions` when
 every input must already be a boolean; it rejects other value types.
@@ -314,3 +326,23 @@ runtime failure.
 
 See also: [Hooks and lifecycle](/kdataforge/features/kdataforgejs/hooks-and-lifecycle) and
 [Use reflected game APIs](/kdataforge/features/kdataforgejs/reflection).
+
+## Typed config selections
+
+After adding a closed `select` field, run `kdf sync`. Its generated enum module lives inside
+`DataForge/scripts/generated/kdataforgejs-config-enums.ts`. Use completion to import the generated name;
+the stable suffix identifies the config ID. For a string field `quality` with options `fast` and `careful`:
+
+```ts
+import { ctx } from "@sf-kmods/kdataforgejs";
+import { ConfigQuality_acef2c15 as Quality } from "./generated/kdataforgejs-config-enums";
+
+const quality: Quality | null = ctx.config.get("quality");
+if (quality === Quality.Fast) console.info("fast mode");
+```
+
+Multi-select fields return arrays of the same choice type. String and safe numeric options become actual enums.
+Boolean and large int64 choices use named frozen constant objects and their derived value types, because
+TypeScript enums cannot represent boolean or bigint members. Values follow the declared `valueType`,
+including string coercion. These imports consume the usual script graph limits.
+The generator refuses an authored file at its output path; move your own module before running sync.
