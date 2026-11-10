@@ -94,3 +94,58 @@ Expressions are evaluated before references and templates are expanded. `cfg:`, 
 conditions and are treated literally. Unknown ids, malformed syntax, and type mismatches produce
 diagnostics and make that condition object fail. A hot configuration field read by a load-time
 condition produces a warning because changing it requires the condition to be evaluated again.
+
+
+## Third-party condition values
+
+Pack and document `conditions.config` expressions can read a registered pre-pass template
+provider using `prefix:key`. Prefix spelling is case-sensitive. The key must be nonempty
+and contain only letters, digits, underscores, dots or hyphens; additional colons and
+braces are rejected. Existing `cfg:`, `session:`, `ags:` and `option:` behavior is unchanged.
+
+Accepted, when the integrating mod registers the exact prefix `example`:
+
+```yaml
+conditions:
+  config: 'example:features.enabled == true'
+```
+
+Rejected (braces are template syntax, not expression reference syntax):
+
+```yaml
+conditions:
+  config: '{example:features.enabled} == true'
+```
+
+An unknown or incorrectly cased prefix fails closed with a diagnostic. If the provider
+returns `Unavailable`, the pack is skipped for now or the document deferred; this is
+never a false value that `ifNotMatch` can turn into a match. The provider owner must
+trigger a reload when its values become available or change. These reads do not
+subscribe to world-bound settings changes. Identity keys are never templated.
+
+## Tooling declaration for condition providers
+
+A provider owner can ship `<ModRoot>/Resources/KDataForge/providers.yml`:
+
+```yaml
+providers:
+  - prefix: sfp
+    description: SatisfactoryPlus module availability.
+    valueType: bool
+    freeFormKeys: true
+```
+
+Use an exact, case-sensitive prefix. `valueType` is optional (`bool`, `number`, or `string`);
+`freeFormKeys` is optional metadata and does not enumerate or validate keys. For example:
+
+```yaml
+conditions:
+  config: 'sfp:module.SFPAddonIndustrialFermentation == true'
+```
+
+This file informs authoring tools only. The runtime provider registered by the owning mod is
+the authority; a declaration does not register or enable it. Duplicate declarations and claims on
+built-in prefixes produce `provider.duplicate-prefix` and `provider.builtin-shadow`; the first
+sorted file wins. An undeclared prefix produces `template.unknown-provider`. Ship the file loose
+with the mod: `[StageSettings]` in `Config/PluginSettings.ini` can include the directory using
+`+AdditionalNonUSFDirectories = Resources`.

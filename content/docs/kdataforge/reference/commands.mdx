@@ -74,6 +74,20 @@ While enabled, every applied property operation writes one `[KDF DEBUG]` line wi
 target, property path, operation, before value, and after value. It also includes operations made
 through the in-game editor. Launch with `-KDFDebug` to enable it from startup.
 
+## Load profiling
+
+Use `KDF.Profile 1` for load phase timings and counters, or `KDF.Profile 2` for additional stage
+and handler timings. `KDF.Profile 0` disables profiling unless the game was launched with `-KDFProfile`, which enables
+at least level 1 from startup. The `KDFProfile` log category emits `kind=initial` or `kind=reload` blocks and separate
+`kind=registration` blocks, joined by `generation`. Headers include `world` and `total_ms`; rows use
+`phase=<name> ms=<milliseconds> count=<samples>` and `counter=<name> count=<value>`, followed by
+`end kind=<kind> generation=<generation>`. Memory rows
+report physical bytes and live object counts at the start and end; `physical_peak_process` is the
+process-wide high-water mark. Document file bytes are filesystem sizes sampled after reads (configuration reads are excluded); document outcomes
+count built documents, while class and operation counters cover the load thread. Registration rows
+count requests sent to the registry and invalid requests rejected locally. Registration performed inside
+a load is included in that load block.
+
 ## Reflection commands
 
 | Command | Default behavior |

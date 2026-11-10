@@ -239,3 +239,18 @@ After linting, start the game and use
 runtime resolution and application. Use
 [debug logging](/kdataforge/getting-started#trace-an-applied-operation) when you need the before/after
 value for each applied operation.
+
+## Schemas shipped by mods
+
+The shared Rust validator discovers loose `<ModRoot>/Resources/KDataForge/Schemas/*.schema.yml`
+files from mod roots around the selected workspace or document. It checks direct children of
+`Mods`, `Mods/GameFeatures`, `FactoryGame/Mods` and `tools` under ancestor directories, and
+recognizes an ancestor that is itself a mod root. Mod developers must ensure those files are
+included as loose files in their distribution. The schema is outside the pack's document tree.
+
+The canonical paths sort deterministically: the first mod schema for a type wins and
+`schema.duplicate-type` identifies both files. A mod cannot replace a built-in type:
+`schema.builtin-shadow` reports the rejected schema. Explicit `schema_dirs` load afterward;
+with `allow_schema_override` they may intentionally replace a schema. Without a provider,
+`schema.unknown-type` explains that the owning mod can ship one. Filename inference continues
+to use `<name>.<type>.yml`. The schema is authoring data and does not supply a runtime handler.

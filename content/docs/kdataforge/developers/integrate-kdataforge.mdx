@@ -191,3 +191,69 @@ pack mismatches, so distribute the same definitions and versions to the server a
 Use [Debugging a pack that won't apply](/kdataforge/tutorials/debugging-a-pack-that-wont-apply)
 when discovery or validation fails. Use [Architecture](/kdataforge/background/architecture) when
 the problem depends on stage, world, save, or reload timing.
+
+
+## Supplying condition values before a world exists
+
+Implement `IKDFTemplateProvider` in KDataForgeApi, select `EKDFTemplatePhase::PrePass`,
+and register using `FKDFTemplateProviderRegistry::RegisterWithSpelling` with the exact
+prefix authors must write. Conditions call `Resolve` synchronously on the game thread
+with `mBody`, `mPackRef`, `mGameInstance` and a null `mWorld`. Return a typed `mValue`
+with `Resolved`, `Unavailable` while the source cannot answer, or `NotFound`/`Error`
+for invalid requests. No new provider virtual methods are required. Providers must
+validate their keys and must work without a world. The owner triggers the reload;
+KDF does not track these values as world-bound reads.
+
+See [condition syntax](/kdataforge/reference/config-expressions).
+
+## Reading documents from inactive packs
+
+Link the KDataForge runtime module and include `Subsystems/KDFSubsystem.h`.
+Call `GetDocumentsByType(FName RootType, TArray<FKDFDocumentInfo>& OutDocuments) const`
+on the game thread after the normal pack scan. It replaces the output with caller-owned
+raw parsed roots from installed active and inactive packs, including disabled packs,
+condition failures and dependency pruning. `mPackRef`, `mPackState`, `mPackStateReason`,
+`mRelativeFile` and `mRoot` identify each result. Root type matching uses FName identity.
+
+Files are parsed on demand from the last scan's file inventory; roots are not cached.
+Multi-document YAML is supported. Broken or unreadable files are skipped with query-only
+log diagnostics. The call does not invoke handlers, create UObjects or alter normal-load
+diagnostics. Results precede the template pre-pass and condition evaluation: identity
+keys and all other node values are raw. Editing these nodes does not modify KDF's load.
+Rescan after installing or removing files to refresh the inventory.
+
+## Tooling schemas for custom handlers
+
+A mod that registers a custom handler can ship an authoring schema at
+`Resources/KDataForge/Schemas/<type>.schema.yml` relative to its mod root. Keep it outside
+DataForge packs and include it as a loose file in the distributed mod. The Rust validator
+finds it from the workspace or game layout; see the [handler schema example](/kdataforge/reference/handler-template#authoring-schema-for-a-third-party-handler)
+and [discovery and conflict rules](/kdataforge/lint-your-pack#schemas-shipped-by-mods).
+The schema describes authoring; handler registration remains a separate runtime step.
+
+## Tooling declaration for condition providers
+
+A provider owner can ship `<ModRoot>/Resources/KDataForge/providers.yml`:
+
+```yaml
+providers:
+  - prefix: sfp
+    description: SatisfactoryPlus module availability.
+    valueType: bool
+    freeFormKeys: true
+```
+
+Use an exact, case-sensitive prefix. `valueType` is optional (`bool`, `number`, or `string`);
+`freeFormKeys` is optional metadata and does not enumerate or validate keys. For example:
+
+```yaml
+conditions:
+  config: 'sfp:module.SFPAddonIndustrialFermentation == true'
+```
+
+This file informs authoring tools only. The runtime provider registered by the owning mod is
+the authority; a declaration does not register or enable it. Duplicate declarations and claims on
+built-in prefixes produce `provider.duplicate-prefix` and `provider.builtin-shadow`; the first
+sorted file wins. An undeclared prefix produces `template.unknown-provider`. Ship the file loose
+with the mod: `[StageSettings]` in `Config/PluginSettings.ini` can include the directory using
+`+AdditionalNonUSFDirectories = Resources`.

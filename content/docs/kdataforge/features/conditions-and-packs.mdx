@@ -198,3 +198,31 @@ already usable via `matchTag:` or tag-container ops in that same pack's `cdo` do
 syntax for registering tags, how registration survives the engine's tag-tree rebuilds, and worked
 examples of tagging content and then bulk-patching by tag all live on their own page:
 [Type: gametag](/kdataforge/features/game-tags).
+
+
+## Third-party condition values
+
+Pack and document `conditions.config` expressions can read a registered pre-pass template
+provider using `prefix:key`. Prefix spelling is case-sensitive. The key must be nonempty
+and contain only letters, digits, underscores, dots or hyphens; additional colons and
+braces are rejected. Existing `cfg:`, `session:`, `ags:` and `option:` behavior is unchanged.
+
+Accepted, when the integrating mod registers the exact prefix `example`:
+
+```yaml
+conditions:
+  config: 'example:features.enabled == true'
+```
+
+Rejected (braces are template syntax, not expression reference syntax):
+
+```yaml
+conditions:
+  config: '{example:features.enabled} == true'
+```
+
+An unknown or incorrectly cased prefix fails closed with a diagnostic. If the provider
+returns `Unavailable`, the pack is skipped for now or the document deferred; this is
+never a false value that `ifNotMatch` can turn into a match. The provider owner must
+trigger a reload when its values become available or change. These reads do not
+subscribe to world-bound settings changes. Identity keys are never templated.

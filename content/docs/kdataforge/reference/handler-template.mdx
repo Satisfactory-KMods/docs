@@ -75,12 +75,12 @@ bool UMyRecipeHandler::ValidateDocument(const FKDFNode& Document, FKDFValidation
 bool UMyRecipeHandler::ApplyDocument(const FKDFNode& Document, FKDFApplyContext& Context)
 {
 	const FKDFNode* Recipes = Document.Find(TEXT("recipes"));
-	for (const TSharedRef<FKDFNode>& Recipe : Recipes->Sequence)
+	for (const TSharedRef<FKDFNode>& Recipe : Recipes->mSequence)
 	{
 		const FString Id = Recipe->GetString(TEXT("id"), FString());
 		if (Id.IsEmpty())
 		{
-			Context.AddError(TEXT("recipe entry needs an 'id'"), Recipe->Line);
+			Context.AddError(TEXT("recipe entry needs an 'id'"), Recipe->mLine);
 			continue;                    // per-entry problems are diagnostics, keep going
 		}
 		if (Context.bDryRun)
@@ -158,3 +158,25 @@ and editor history depend on a few contracts. Run through these before shipping 
       `RetainObject(...)`.
 - [ ] Optional overrides are `ExportObject` for editor export and `GetEditorPanelClass` for a
       custom editor panel. The current interface has no `RevertDocument` hook.
+
+## Authoring schema for a third-party handler
+
+Ship a loose schema at `<ModRoot>/Resources/KDataForge/Schemas/<type>.schema.yml`, outside
+any DataForge pack. Confirm your distribution process includes that loose file. For example:
+
+```yaml
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://example.com/my-mod/widget.schema.yml
+x-kdf-type: widget
+title: Widget document
+type: object
+required:
+  - type
+properties:
+  type:
+    const: widget
+additionalProperties: false
+```
+
+The schema describes authoring syntax; it does not register a handler. Provide a unique `$id`
+and root type. See [linting](/kdataforge/lint-your-pack) for discovery and conflicts.
