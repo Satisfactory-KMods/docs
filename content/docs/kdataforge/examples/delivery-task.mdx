@@ -338,3 +338,13 @@ doesn't move in the tree.
 normally research or purchase it another way the same mechanism `unlocks:` / `dependencies:` use
 on schematics themselves, just triggered from a delivery-task completion instead. `mRewardObjects`/
 `mCosts` on that same node are the plain item grant/cost, independent of the schematic unlock.
+
+Delivery reward definitions derive from `UObject`, not `UFGUnlock`. The task owns them through
+`mRewardObjects`; an unlock reward owns real `UFGUnlock` children in its nested `mUnlocks`.
+Blueprint reward children can implement the Vanilla presentation interface, but its typed
+unlock reference cannot point to the reward object.
+
+Delivery reward definitions derive from `UObject`, not `UFGUnlock`. The task owns them through
+`mRewardObjects`; an unlock reward owns real `UFGUnlock` children in its nested `mUnlocks`.
+Blueprint reward children can implement the Vanilla presentation interface, but its typed
+unlock reference cannot point to the reward object.

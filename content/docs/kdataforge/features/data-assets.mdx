@@ -602,3 +602,33 @@ Old task reward fields have been removed without redirects. Existing assets need
 conversion; loading old tagged properties does not populate `mRewardObjects`. Do not resave old task assets before
 preserving their previous reward data. Use Blueprint reward children to supply Vanilla unlock-interface presentation;
 UI compatibility still depends on the chosen Vanilla widget's concrete casts and tooltip behavior.
+
+Delivery reward definitions derive from `UObject`, not `UFGUnlock`. The task owns them through
+`mRewardObjects`; an unlock reward owns real `UFGUnlock` children in its nested `mUnlocks`.
+Blueprint reward children can implement the Vanilla presentation interface, but its typed
+unlock reference cannot point to the reward object.
+
+
+### KMods point rewards
+
+KMods points are a separate currency from AWESOME Sink points. The fourth reward Blueprint must exist after the
+native build: `/KPrivateCodeLib/Rewards/BP_DeliveryKModsPointReward.BP_DeliveryKModsPointReward_C`.
+The generic list supports it without a special delivery handler:
+
+```yaml
+rewards:
+  - class: /KPrivateCodeLib/Rewards/BP_DeliveryKModsPointReward.BP_DeliveryKModsPointReward_C
+    properties:
+      mBasePoints: 2000
+      mGrowthPerCompletion: 0.025
+      mMaxGrowth: 2.5
+      mRequiredCompletion: 0
+```
+
+Payout at completion k is `base * (1 + min(cap, growth * (k - 1)))`, rounded once with int64 saturation.
+Growth is linear on the base. Limited ten-completion content uses growth0.10; true endless content uses0.025/cap2.5.
+The saved coupon subsystem converts points into automatically delivered coupons using its Blueprint-configured
+start/factor/step/exponent formula (native2000/740/3/3), without a price curve. Full Delivery output retains pending
+coupons across saves. Item reward lists and optional AWESOME rewards remain available.
+Reward presentation belongs to Blueprint children: the three const hooks GetRewardName/GetRewardDescription/
+GetRewardText accept FGUnlockSubsystem. No native name/description/icon/category properties remain.
