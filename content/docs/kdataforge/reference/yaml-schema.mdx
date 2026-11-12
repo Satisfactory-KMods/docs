@@ -502,6 +502,10 @@ properties:
       Amount: 4
 ```
 
+For map properties, `append` adds new keys and replaces existing values; the last pack applied
+wins. An identical existing value is a no-op. Invalid keys or values leave the map unchanged. `set` replaces the whole map, and `remove` takes one key. Maps do not support
+`append_unique` or `prepend`.
+
 Only `$op` marks an operation. A struct containing ordinary fields named `op` or `value` remains a
 plain struct value. If a struct itself contains `$op`, wrap it as an indented mapping with `$op: set`
 and put the literal struct beneath `value:`.

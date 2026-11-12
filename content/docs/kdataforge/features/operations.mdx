@@ -272,7 +272,10 @@ depending on the target property's kind.
 
 For arrays and sets, `value` can be a single item or a sequence to add several items at once. For
 strings, it concatenates text. For tag containers, it adds tags. For maps, `value` must be a map,
-and KDataForge merges those key/value pairs into the existing map:
+and KDataForge adds new keys and updates existing entries. Appending a key that exists replaces
+its value. If multiple packs write the same key, the last pack applied wins. An identical existing
+entry is left unchanged. Every entry is converted before the map changes, so an invalid key or
+value leaves the entire map unchanged. Use `set` to replace the entire map:
 
 ```yaml
 # array: adds element(s) at the end
@@ -290,7 +293,7 @@ mGameplayTags:
   $op: append
   value:
     - MyPack.Rebalanced
-# map: merges entries
+# map: adds or replaces entries
 mSomeMap:
   $op: append
   value:
@@ -302,6 +305,22 @@ mParentTask:
     - Above
     - Left
 ```
+
+For example, to add or update a fluid's tier in a delivery task's class-keyed map:
+
+```yaml
+type: cdo
+patches:
+  - target: /SatisfactoryPlus/Content/Delivery/T06_MagneticEngineering/DT_T06_060.DT_T06_060
+    properties:
+      mNetworkPoolItemTiers:
+        $op: append
+        value:
+          /Game/FactoryGame/Resource/Parts/BioFuel/Desc_LiquidBiofuel.Desc_LiquidBiofuel_C: 6
+```
+
+The task asset and its tier policy must exist in the installed content. This only updates the tier
+map; a delivery pool entry is configured separately.
 
 For bitmasks, `append` ORs named flags into current mask. It does not accept raw integer masks.
 For instanced `UObject` arrays, an appended value can be a map with `class` and nested `properties`; KDataForge
@@ -331,7 +350,7 @@ result to stay localizable instead.
 before the existing text for strings. Tag containers treat it identically to `append`, since a tag
 container has no ordering. Sets also treat it like `append`, because sets have no ordering.
 Bitmasks also treat it like `append` and OR-add named flags. Maps do not support `prepend` at all:
-only `append` merges into a map.
+only `append` adds or updates map keys.
 
 ```yaml
 mDisplayName:
@@ -359,7 +378,8 @@ mIngredients:
 
 `remove` deletes by content rather than by position. On arrays and sets, it deletes every element
 that matches `value` exactly. An array remove that matches nothing fails, rather than silently
-doing nothing. On maps, `value` is the _key_ to delete, and on tag containers, `value` is the tag
+doing nothing. On maps, `value` is the _key_ to delete; a missing key also fails the operation.
+On tag containers, `value` is the tag
 (or list of tags) to remove. On bitmasks, it clears every named bit with AND-NOT:
 
 ```yaml
