@@ -124,7 +124,7 @@ things.
   keys, wrong node kind (map vs. sequence), or malformed op entries would all fail here. This runs
   purely against the parsed YAML, so it never touches the live game and can't fail because a class
   doesn't exist. Failures here are `Error`-severity and often carry a real line number
-  (`Entry->Line`), because they're about one specific YAML node. Example, from `type: cdo`:
+  (`Entry->mLine`), because they're about one specific YAML node. Example, from `type: cdo`:
 
   ```
   [Error] my-pack/bad.cdo.yml:12: 'matchTag', 'matchName' and 'where' require an 'ofClass' scope class (only the recipe shortcuts 'producedIn', 'ingredient', 'product' default to FGRecipe)

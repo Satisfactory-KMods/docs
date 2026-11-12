@@ -599,7 +599,7 @@ to accepted YAML form:
 | `FString`, `FName`                 | string scalar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `FText`                            | string scalar, null (empty), localized mapping with `key`, `ns`, and `source`, or StringTable reference with `stringTable` and `key`; both table fields must be non-empty and must not mix with `ns` or `source`                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | object reference                   | full object path; a bare **generated-content id** (e.g. `SuperIngotIcon` for a `dataasset`/`asset` entry, see [Generated Content Short Ids](#generated-content-short-ids)); `""`/`none` → null                                                                                                                                                                                                                                                                                                                                                                                           |
-| class reference                    | class path (`/Script/Module.Class` or `/Game/....Asset_C`; `_C` auto-retried), or a bare **generated-content id** (e.g. `MySuperIngot` for an `item`/`resource`/`building`/`class`/... entry, see [Generated Content Short Ids](#generated-content-short-ids)), or, as a last resort, a **bare class name** (`Desc_Water`) resolved by name against every class currently loaded in memory; ambiguous bare-name forms log an error (`LogKDataForge`, listing every match) and use the first match (sorted by full class path), so prefer full paths in published packs when it matters |
+| class reference                    | class path (`/Script/Module.Class` or `/Game/....Asset_C`; `_C` auto-retried), or a bare **generated-content id** (e.g. `MySuperIngot` for an `item`/`resource`/`building`/`class`/... entry, see [Generated Content Short Ids](#generated-content-short-ids)), or, as a last resort, a **bare class name** (`Desc_Water`) resolved by name against every class currently loaded in memory; ambiguous bare-name forms log an error (`LogKDFModule`, listing every match) and use the first match (sorted by full class path), so prefer full paths in published packs when it matters |
 | `TSoftObjectPtr` / `TSoftClassPtr` | path string (not loaded)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | struct                             | native text form (`"(X=1,Y=2,Z=3)"`), block map with named fields, or block positional sequence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `FGameplayTag`                     | tag name string                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -707,7 +707,7 @@ items:
 - **Resolution order**: the id is looked up in the current document's own pack first (the common
   case: most references are to something the same pack just generated). If it isn't there, every
   pack's generated content is searched; a match in exactly one other pack still resolves. Matches in
-  more than one pack log an error (`LogKDataForge`, listing every match) and apply to the first
+  more than one pack log an error (`LogKDFModule`, listing every match) and apply to the first
   match (sorted by full path), the same ambiguity handling as the bare class-name shortcut above.
   Qualify with the full path to remove any ambiguity or to reference another pack's content
   unambiguously.
@@ -1347,3 +1347,19 @@ ascending among ready packs) → stage → handler (priority descending, root ty
 same-stage `include:` constraints → relative path. KDataForge does not negotiate a multiplayer pack
 checksum or stream general operations between peers. See
 [Architecture](/kdataforge/background/architecture).
+
+## Renamed properties
+
+A mod update can rename a property. Old names keep working when the mod provides a property redirect. With updated reflection data, VS Code shows an informational `property.renamed` diagnostic naming the current property. Use its quick fix to replace just the old path segment. Switch to current names when updating your pack. This also applies to inherited properties and fields inside structs. At runtime, using an old name produces a Warning in `/kdf report` once per source file, owning type, and old name per load; the operation still applies. At runtime, using an old name produces a Warning in `/kdf report` once per source file, owning type, and old name per load; the operation still applies.
+
+See [property targeting](/kdataforge/features/targeting) and the [YAML reference](/kdataforge/reference/yaml-schema).
+
+
+### Data asset reward list
+
+`assets[].rewards` is an optional list targeting the asset's instanced `mRewardObjects` object array. Each entry
+requires `class`, accepts a `properties` mapping or operation list, and optionally one nested `unlocks` list.
+Nested children require class and accept the same property syntax, without another nested list. Empty rewards
+clears the array; replacement is atomic across the list and reload does not append. Maximum delivery reward
+count is 64. See [instanced rewards](/kdataforge/features/data-assets#instanced-rewards) for the exact YAML and
+completion/applicability rules. This key belongs to dataasset entries, not CDO patches.

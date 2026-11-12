@@ -25,7 +25,7 @@ removing files.
 
 A pack can skip itself because of a game version, mod version, missing class, or other condition.
 Expected condition skips are informational and do not appear in `/kdf report`. Search
-`FactoryGame.log` for the pack ref and `LogKDataForge` when the report has no error but the pack is
+`FactoryGame.log` for the pack ref and `LogKDFModule` when the report has no error but the pack is
 still inactive.
 
 Packaged-game logs are stored here:
@@ -41,7 +41,7 @@ file, document, or operation. A warning can mean a duplicate pack ref, missing d
 manifest, or another tolerated problem.
 
 1. Copy the complete diagnostic, including its file name.
-2. Search `FactoryGame.log` for the same text and nearby `LogKDataForge` entries.
+2. Search `FactoryGame.log` for the same text and nearby `LogKDFModule` entries.
 3. Restore the pack files supplied by the author. Do not repair unfamiliar YAML by guessing.
 4. If the error remains, send the pack version, KDataForge version, game build, report, and relevant
    log section to the pack author.
@@ -98,7 +98,7 @@ keys that the installed pack no longer defines after a complete, valid definitio
 2. Open **Options > Audio**.
 3. For ADA dialogue, check **Dialogue Volume**. For other generated sounds, check the pack's own
    volume row and the game's master volume.
-4. Search `FactoryGame.log` for `LogAkAudio`, `LogWwiseFileHandler`, and `LogKDataForge` errors.
+4. Search `FactoryGame.log` for `LogAkAudio`, `LogWwiseFileHandler`, and `LogKDFModule` errors.
 
 Dedicated servers can use placeholder audio events without the source audio. Missing files on a
 dedicated server alone do not explain silent playback on a client.

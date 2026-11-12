@@ -1,6 +1,6 @@
 ---
 title: Category ordering
-description: Assign menu categories and one-based display order to items, recipes, schematics, and user settings.
+description: Organize build menus and quick-switch variants alongside item, recipe, schematic and settings categories.
 sidebar:
   order: 18
 ---
@@ -30,6 +30,7 @@ final category order even when another patch previously changed the same priorit
 | `subType` | `order` entries | Main category | Subcategory | Priority field |
 | --- | --- | --- | --- | --- |
 | `items` | `UFGItemDescriptor` class paths, including buildings and equipment | `UFGCategory` | optional `UFGCategory` | `mMenuPriority` |
+| `buildings` | `UFGBuildingDescriptor` class paths | `UFGBuildCategory` | optional `UFGBuildSubCategory` | `mMenuPriority` |
 | `recipe` | `UFGRecipe` class paths, including customization recipes | `UFGItemCategory` | not supported | `mManufacturingMenuPriority` |
 | `schematic` | `UFGSchematic` class paths | `UFGSchematicCategory` | optional `UFGSchematicCategory` | `mMenuPriority` |
 | `settings` | `UFGUserSetting` asset paths | `UFGUserSettingCategory` | optional `UFGUserSettingCategory` | `WidgetsToCreate[0].MenuPriority` |
@@ -69,3 +70,61 @@ placement. Recipes reject both subcategory fields because `UFGRecipe` has no equ
 Every `order` array must be non-empty and contain unique paths. Missing class targets are watched
 and applied if their class loads later. Settings are asset instances, so an unresolved settings
 path is reported as an error instead of becoming a class-load watch.
+
+## Grouped build menus
+
+Use `groups` instead of `order` to organize several subcategories in one document. Each group
+requires `subCategory` and `order`. Its subcategory priority defaults to the group's one-based
+position; descriptor priorities restart at one within each group. A descriptor can occur in only
+one menu group. Grouped menus also support items, schematics and settings, but not recipes.
+
+Building documents can create their category classes in `categories`. Give each entry a stable
+pack-scoped `id`, `categoryType: build` or `build_sub`, localized `name` and a Texture2D
+`icon`. Icons are required. Refer to these IDs from `category` and `groups[].subCategory`;
+existing category class paths work as before.
+
+```yaml
+type: category_reorder
+subType: buildings
+categories:
+  - id: Network
+    categoryType: build
+    name: { ns: Example, key: Network, source: Network }
+    icon: /MyMod/UI/NetworkIcon.NetworkIcon
+  - id: Storage
+    categoryType: build_sub
+    name: { ns: Example, key: Storage, source: Storage }
+    icon: /MyMod/UI/StorageIcon.StorageIcon
+category: Network
+categoryPriority: 3.5
+groups:
+  - subCategory: Storage
+    order:
+      - /MyMod/Desc_RackMk1.Desc_RackMk1_C
+      - /MyMod/Desc_RackMk2.Desc_RackMk2_C
+quickSwitchGroups:
+  - id: RackVariants
+    targets:
+      - /MyMod/Desc_RackMk1.Desc_RackMk1_C
+      - /MyMod/Desc_RackMk2.Desc_RackMk2_C
+```
+
+## Quick-switch variants
+
+`quickSwitchGroups` sets `mQuickSwitchGroup` independently of menu placement and ordering.
+Use it only with `subType: buildings`. Use explicit groups where a mixed subcategory needs a
+deliberate selection set, such as pipes versus pumps, or a modular building together with its modules.
+A shared subcategory may already provide the desired selection without an extra group. Reusing a
+group ID in different subcategories does not by itself establish how the game connects those menus.
+
+Each entry has `targets` plus exactly one of:
+
+- `id: StableId`: create a pack-scoped `UFGQuickSwitchGroup` class; at least two targets.
+- `class: /MyMod/Groups/VariantGroup.VariantGroup_C`: reuse an existing quick-switch class.
+- `id: null`: clear inherited assignments on the selected descriptors.
+
+A building can occur only once across quick-switch entries in a document, but can also appear
+in a menu group. Managed category and quick-switch IDs share the pack's generated-class
+namespace. A document containing only quick-switch assignments omits `category`, `order`
+and `groups`, so existing menu positions stay intact. Missing target classes use the normal
+class-load watcher. This changes defaults; verify switching with the buildings unlocked in-game.

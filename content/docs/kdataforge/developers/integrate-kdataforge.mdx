@@ -222,6 +222,62 @@ diagnostics. Results precede the template pre-pass and condition evaluation: ide
 keys and all other node values are raw. Editing these nodes does not modify KDF's load.
 Rescan after installing or removing files to refresh the inventory.
 
+## Inspect packs before conditions
+
+Subscribe during native module startup and remove the delegate at shutdown. The callback runs on the
+game thread after pack discovery and configuration loading, before pack conditions, on the initial
+load and every reload. The context is valid only during the callback.
+
+```cpp
+#include "Subsystems/KDFSubsystem.h"
+
+FDelegateHandle ScanHandle = UKDFSubsystem::OnPacksScanned().AddLambda(
+    [](const FKDFPacksScannedContext& Context)
+    {
+        TArray<FKDFDocumentInfo> Documents;
+        Context.GetSubsystem().GetDocumentsByType(TEXT("mymod_data"), Documents);
+        for (const FKDFDocumentInfo& Document : Documents)
+        {
+            // Inspect raw roots from active and inactive packs.
+        }
+    });
+// During module shutdown:
+UKDFSubsystem::OnPacksScanned().Remove(ScanHandle);
+```
+
+Use `Context.AddDiagnostic` inside the callback, or `UKDFSubsystem::AddLoadDiagnostic` while a load
+is in progress, to add an `FKDFDiagnostic` to the normal load report and editor diagnostics. For
+example:
+
+```cpp
+FKDFDiagnostic Finding = FKDFDiagnostic::MakeLegacy(
+    EKDFSeverity::Error, TEXT("Invalid declaration"), TEXT("MyPack/example.yml"));
+Context.AddDiagnostic(MoveTemp(Finding));
+```
+
+Both functions return `false` outside a load or once 1,024 third-party findings have been accepted
+for that load. Calls must run on the game thread. Provide the pack-relative source and a useful
+message for the pack author.
+
+Integrations can impose a pack-wide condition during this callback:
+
+```cpp
+TSharedRef<FKDFNode> Condition = FKDFNode::MakeMap();
+Condition->SetChild(TEXT("config"), FKDFNode::MakeScalar(TEXT("myprovider:enabled == true")));
+Context.AddPackCondition(TEXT("MyPack"), Condition.Get());
+```
+
+`AddPackCondition` copies the node and returns false if the exact pack ref is not active in the scan.
+Call it only on the game thread during the callback. Each condition is ANDed with the authored pack
+conditions, including when those use OR. Conditions use normal provider reads and travel reuse
+tracking. Re-add them on every scan; no YAML field is needed. Declaration queries still include
+inactive packs and are unaffected by these conditions.
+
+SatisfactoryPlus automatically adds `sfp:module.<Id> == true` to packs declaring exactly one
+`sfpmodule` document. The declaration remains discoverable while disabled or before selection.
+Packs with multiple module declarations receive no implicit condition. Explicit conditions remain
+ANDed with the implicit gate; repeating the same condition is safe.
+
 ## Tooling schemas for custom handlers
 
 A mod that registers a custom handler can ship an authoring schema at
@@ -257,3 +313,80 @@ built-in prefixes produce `provider.duplicate-prefix` and `provider.builtin-shad
 sorted file wins. An undeclared prefix produces `template.unknown-provider`. Ship the file loose
 with the mod: `[StageSettings]` in `Config/PluginSettings.ini` can include the directory using
 `+AdditionalNonUSFDirectories = Resources`.
+
+
+## Preparing content before map travel
+
+After KDataForge's initial load completes, call `PrepareForTravel` synchronously on the game thread,
+before forwarding the operation that starts map travel. Unchanged content can be reused from any world, including a
+pause-menu save load. A preparation requiring a reload must run from the main menu. Include
+`Subsystems/KDFTravelPreparation.h` and obtain `UKDFSubsystem` from the GameInstance.
+
+```cpp
+FKDFLoadContext Context;
+Context.mValues.Add(TEXT("MyProvider"), TEXT("opaque canonical inputs"));
+Context.mInputFingerprint = TEXT("my-provider-v1:canonical-inputs");
+const FKDFPrepareResult Result = KDF->PrepareForTravel(Context);
+if (!Result.bApplied && !Result.bReused)
+{
+    // Surface Result.mReason and refuse travel.
+    return;
+}
+```
+
+Your provider can read `GetActiveLoadContext()` during scanning and application. KDataForge owns a
+copy until the next context-aware load; it does not interpret the values. The caller owns canonical
+fingerprinting, provider semantics, save validation and multiplayer compatibility checks.
+
+Preparation uses the normal full reload and stage order. Class defaults, generated content, data
+assets, tags, localization, sink definitions and queued registrations are applied before returning.
+Script world binding, existing actor patches, world removals, resource-node operations and narrative
+world synchronization wait for destination world readiness. Registrations retain their existing
+per-world lifecycle. `session:` and `ags:` remain unavailable during preparation and can cause a
+second full reload when the destination world supplies their values. Avoid those dependencies for
+content whose defaults must be correct before saved actors are created.
+
+Reuse requires unchanged KDataForge file/configuration inputs and a non-empty caller fingerprint.
+Matching fingerprints and context values use the fast path when all tracked values still match.
+For a different context, including the first call after initial loading, KDataForge stages an owned
+copy and checks every changed provider read. Reuse is allowed only when each changed read belongs
+exclusively to whole pack/document conditions and replaying those conditions preserves activation.
+Deferred-unavailable and evaluated-false both mean inactive. Any changed template substitution,
+element condition, op argument, unknown use site, provider error, or changed activation requires reload.
+Empty fingerprints always reload. A successful proof adopts the context and refreshed tracked reads
+without scripts, world effects or reload events. `prepare_reused_fingerprint` and
+`prepare_reused_outcome` distinguish the two reuse paths.
+
+The world-ready check uses the same equivalence rule, so unavailable/false transitions confined to
+inactive whole conditions do not cause a reload. Active/inactive changes and value substitutions
+still do. Caller providers must be read-only during proof and must include all their inputs in the
+canonical fingerprint.
+
+Manual reload and configuration apply invalidate the prior fingerprint proof. The completed load
+records a new own-input baseline for outcome-equivalence checks. Only `.yml`/`.yaml` pack inputs and
+stored configuration files are hashed, together with in-memory configuration values and discovered
+roots. Audio and other binary payloads are excluded. These checks run on eligible preparation calls;
+`KDF.Profile 2` reports `reuse_proof` duration and `reuse_proof_files` / `reuse_proof_bytes` counters.
+Each proof enumerates files and checks size and modification time, reusing the prior content hash
+only when both match. Changed or new files are read and hashed; deleted files change the proof.
+Normal pack edits in the menu are therefore picked up on the next preparation. Tools that rewrite
+bytes must allow the file modification time to change when the size stays the same.
+`reuse_proof_files` / `reuse_proof_bytes` describe all verified inputs, including cached hashes;
+`reuse_proof_stat_files` counts metadata checks and `reuse_proof_rehashed_files` /
+`reuse_proof_rehashed_bytes` show actual reads. An unchanged install should report zero rehashed files.
+Level 2 also separates `reuse_proof_roots`, `reuse_proof_enumeration`, `reuse_proof_config`,
+`reuse_proof_stat`, `reuse_proof_read`, `reuse_proof_hash`, and `reuse_proof_conditions` timings.
+Unreadable or changed inputs cannot prove equality.
+
+Failures include an unfinished initial load, a busy loader, the wrong thread, an outgoing gameplay world when a reload is needed,
+native CDO helper assets requiring restart when a reload is needed, and tainted script state requiring recovery. Baseline restore
+errors or inputs changing during preparation latch a restart-required refusal; KDataForge does not claim
+transactional rollback of process-global state. Once latched, all preparation calls refuse new games
+and save loads until the game restarts. Normal reloads, including world-ready reloads, retain their
+existing behavior and do not clear this latch. Ordinary broken
+documents remain nonfatal diagnostics: success does not certify that every document applied. Inspect
+required-pack diagnostics separately. Do not travel after a refused preparation.
+
+Use `KDF.PrepareForTravel [fingerprint]` in the menu for manual checks. Its value map is empty; it logs
+`applied`, `reused`, `reason` and `generation`. Profiling emits `kind=prepare` with `prepare_applied`,
+`prepare_reused` or `prepare_refused` counters alongside the normal reload profile.

@@ -106,180 +106,175 @@ restricted to `(0, 0)`-anchored positive layouts. Every node sets every `UKAPIDa
 field (`mName`/`mDescription`/`mIcon`/`mIsDisabled`/`mPriority`/`mTags`) and every
 `UKAPIDeliveryTask` field common to both variants (`mAdaMessages`/`mToastIcon`/`mToastText`).
 `DeliveryTask_Right` is switched to `bIsEndless: true` to demonstrate the complete Endless-only
-field set (`mPoolElements`/`mTaskRewards`/`mMaxTasks`/`mAmountMultiplierCurve`/
+field set (`mPoolElements`/`mRewardObjects`/`mMaxTasks`/`mAmountMultiplierCurve`/
 `mAbsolutMaxItemAmount`) that a One-Time node never sets; every other node stays One-Time
-(`bIsEndless: false`) and sets the complete One-Time field set (`mRewards`/`mCosts`, plus
+(`bIsEndless: false`) and sets the complete One-Time field set (`mRewardObjects`/`mCosts`, plus
 `mSchematics` on the last node):
 
 ```yaml
-# file: showcase-delivery-task.dataasset.yml
 type: dataasset
 conditions:
   hasMod: KAPI
 include:
-  - showcase-delivery-task-support.yml
+- showcase-delivery-task-support.yml
 assets:
-  - id: DeliveryTask_Root
-    class: /Script/KAPI.KAPIDeliveryTask
+- id: DeliveryTask_Root
+  class: /Script/KAPI.KAPIDeliveryTask
+  properties:
+    mName: Root Task
+    mDescription: The starting node of the showcase tree. No parent required.
+    mIcon: DeliveryTaskIcon
+    mIsDisabled: false
+    mPriority: 0
+    mTags:
+    - KMods.EventOnly
+    mAdaMessages:
+    - AdaMessage_TaskComplete
+    mToastIcon: DeliveryTaskIcon
+    mToastText: You completed the Root Task.
+    mCoordinate:
+      X: -2
+      Y: -1
+    bIsEndless: false
+  rewards:
+  - class: /KPrivateCodeLib/Rewards/BP_DeliveryItemReward.BP_DeliveryItemReward_C
     properties:
-      # --- UKAPIDataAssetBase common fields ---
-      mName: "Root Task"
-      mDescription: "The starting node of the showcase tree. No parent required."
-      mIcon: DeliveryTaskIcon
-      mIsDisabled: false
-      mPriority: 0
-      mTags:
-        - KMods.EventOnly
-    # --- UKAPIDeliveryTask common fields ---
-      mAdaMessages:
-        - AdaMessage_TaskComplete
-      mToastIcon: DeliveryTaskIcon
-      mToastText: "You completed the Root Task."
-      mCoordinate:
-        X: -2
-        Y: -1
-    # mParentTask / bRequireAllParents intentionally omitted the root has no parent, and
-    # bRequireAllParents is ignored once there's nothing to require.
-      bIsEndless: false
-    # --- One-Time fields (bIsEndless: false) ---
-      mRewards:
-        - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
-          Amount: 50
-    # mCosts omitted empty cost list makes this tree entry free.
-
-  - id: DeliveryTask_Above
-    class: /Script/KAPI.KAPIDeliveryTask
+      mItems:
+      - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
+        Amount: 50
+- id: DeliveryTask_Above
+  class: /Script/KAPI.KAPIDeliveryTask
+  properties:
+    mName: Single-Parent Child
+    mDescription: Requires only the Above parent (Root).
+    mIcon: DeliveryTaskIcon
+    mIsDisabled: false
+    mPriority: 0
+    mTags:
+    - KMods.EventOnly
+    mAdaMessages:
+    - AdaMessage_TaskComplete
+    mToastIcon: DeliveryTaskIcon
+    mToastText: You completed the Single-Parent Child task.
+    mCoordinate:
+      X: -2
+      Y: 0
+    mParentTask: Above
+    bRequireAllParents: true
+    bIsEndless: false
+    mCosts:
+    - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
+      Amount: 20
+  rewards:
+  - class: /KPrivateCodeLib/Rewards/BP_DeliveryItemReward.BP_DeliveryItemReward_C
     properties:
-      mName: "Single-Parent Child"
-      mDescription: "Requires only the Above parent (Root)."
-      mIcon: DeliveryTaskIcon
-      mIsDisabled: false
-      mPriority: 0
-      mTags:
-        - KMods.EventOnly
-      mAdaMessages:
-        - AdaMessage_TaskComplete
-      mToastIcon: DeliveryTaskIcon
-      mToastText: "You completed the Single-Parent Child task."
-      mCoordinate:
-        X: -2
-        Y: 0
-        # Above -> (-2, -1): Root
-      mParentTask: Above
-      bRequireAllParents: true
-      bIsEndless: false
-      mRewards:
-        - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
-          Amount: 50
-      mCosts:
-        - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
-          Amount: 20
-
-  - id: DeliveryTask_Right
-    class: /Script/KAPI.KAPIDeliveryTask
+      mItems:
+      - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
+        Amount: 50
+- id: DeliveryTask_Right
+  class: /Script/KAPI.KAPIDeliveryTask
+  properties:
+    mName: Endless Sibling Child
+    mDescription: Requires only the Left parent (Root). Endless variant demonstrates every Endless field.
+    mIcon: DeliveryTaskIcon
+    mIsDisabled: false
+    mPriority: 0
+    mTags:
+    - KMods.EventOnly
+    mAdaMessages:
+    - AdaMessage_TaskComplete
+    mToastIcon: DeliveryTaskIcon
+    mToastText: You completed another round of the Endless Sibling Child task.
+    mCoordinate:
+      X: -1
+      Y: -1
+    mParentTask: Left
+    bRequireAllParents: true
+    bIsEndless: true
+    mPoolElements:
+    - mItem: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
+      mAmountRange:
+        LowerBound:
+          Type: Inclusive
+          Value: 50
+        UpperBound:
+          Type: Exclusive
+          Value: 200
+      mRequiredTas: -1
+    mMaxTasks: 10
+    mAmountMultiplierCurve: DeliveryTaskAmountMultiplier
+    mAbsolutMaxItemAmount:
+      RF_SOLID: DeliveryTaskAmountMultiplier
+      RF_LIQUID: DeliveryTaskAmountMultiplier
+  rewards:
+  - class: /KPrivateCodeLib/Rewards/BP_DeliveryItemReward.BP_DeliveryItemReward_C
     properties:
-      mName: "Endless Sibling Child"
-      mDescription: "Requires only the Left parent (Root). Endless variant demonstrates
-        every Endless field."
-      mIcon: DeliveryTaskIcon
-      mIsDisabled: false
-      mPriority: 0
-      mTags:
-        - KMods.EventOnly
-      mAdaMessages:
-        - AdaMessage_TaskComplete
-      mToastIcon: DeliveryTaskIcon
-      mToastText: "You completed another round of the Endless Sibling Child task."
-      mCoordinate:
-        X: -1
-        Y: -1
-        # Left -> (-2, -1): Root
-      mParentTask: Left
-      bRequireAllParents: true
-      bIsEndless: true
-    # --- Endless-only fields (bIsEndless: true) ---
-      mPoolElements:
-        - mItem: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
-          mAmountRange:
-            LowerBound:
-              Type: Inclusive
-              Value: 50
-            UpperBound:
-              Type: Exclusive
-              Value: 200
-          mRequiredTas: -1 # INDEX_NONE eligible from the very first roll
-      mTaskRewards:
-        - mRewards:
-            - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
-              Amount: 25
-          mRequiredTask: -1 # INDEX_NONE granted on every completion
-      mMaxTasks: 10 # INDEX_NONE/-1 would mean uncapped concurrent slots
-      mAmountMultiplierCurve: DeliveryTaskAmountMultiplier
-      mAbsolutMaxItemAmount:
-        RF_SOLID: DeliveryTaskAmountMultiplier
-        RF_LIQUID: DeliveryTaskAmountMultiplier
-
-  - id: DeliveryTask_AboveAndLeft
-    class: /Script/KAPI.KAPIDeliveryTask
+      mRequiredCompletion: 0
+      mItems:
+      - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
+        Amount: 25
+- id: DeliveryTask_AboveAndLeft
+  class: /Script/KAPI.KAPIDeliveryTask
+  properties:
+    mName: Two-Parent Child
+    mDescription: Requires both the Above and Left parents at once (AND semantics).
+    mIcon: DeliveryTaskIcon
+    mIsDisabled: false
+    mPriority: 0
+    mTags:
+    - KMods.EventOnly
+    mAdaMessages:
+    - AdaMessage_TaskComplete
+    mToastIcon: DeliveryTaskIcon
+    mToastText: You completed the Two-Parent Child task.
+    mCoordinate:
+      X: -1
+      Y: 0
+    mParentTask:
+    - Above
+    - Left
+    bRequireAllParents: true
+    bIsEndless: false
+    mCosts:
+    - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
+      Amount: 40
+  rewards:
+  - class: /KPrivateCodeLib/Rewards/BP_DeliveryItemReward.BP_DeliveryItemReward_C
     properties:
-      mName: "Two-Parent Child"
-      mDescription: "Requires both the Above and Left parents at once (AND semantics)."
-      mIcon: DeliveryTaskIcon
-      mIsDisabled: false
-      mPriority: 0
-      mTags:
-        - KMods.EventOnly
-      mAdaMessages:
-        - AdaMessage_TaskComplete
-      mToastIcon: DeliveryTaskIcon
-      mToastText: "You completed the Two-Parent Child task."
-      mCoordinate:
-        X: -1
-        Y: 0
-        # Above -> (-1, -1): Right, Left -> (-2, 0): Above
-    # multiple flags set in parallel
-      mParentTask:
-        - Above
-        - Left
-      bRequireAllParents: true # AND: both parents must be completed first
-      bIsEndless: false
-      mRewards:
-        - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
-          Amount: 100
-      mCosts:
-        - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
-          Amount: 40
-
-  - id: DeliveryTask_UnlockSuperIngot
-    class: /Script/KAPI.KAPIDeliveryTask
+      mItems:
+      - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
+        Amount: 100
+- id: DeliveryTask_UnlockSuperIngot
+  class: /Script/KAPI.KAPIDeliveryTask
+  properties:
+    mName: 'Unlock: Pure Super Ingot'
+    mDescription: Force-unlocks the Pure Super Ingot schematic on completion.
+    mIcon: DeliveryTaskIcon
+    mIsDisabled: false
+    mPriority: 0
+    mTags:
+    - KMods.EventOnly
+    mAdaMessages:
+    - AdaMessage_TaskComplete
+    mToastIcon: DeliveryTaskIcon
+    mToastText: Pure Super Ingot production unlocked!
+    mCoordinate:
+      X: -1
+      Y: 1
+    mParentTask: Above
+    bRequireAllParents: true
+    bIsEndless: false
+    mSchematics:
+    - /Game/YourMod/Schematics/Schematic_PureSuperIngot.Schematic_PureSuperIngot_C
+    mCosts:
+    - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
+      Amount: 100
+  rewards:
+  - class: /KPrivateCodeLib/Rewards/BP_DeliveryItemReward.BP_DeliveryItemReward_C
     properties:
-      mName: "Unlock: Pure Super Ingot"
-      mDescription: "Force-unlocks the Pure Super Ingot schematic on completion."
-      mIcon: DeliveryTaskIcon
-      mIsDisabled: false
-      mPriority: 0
-      mTags:
-        - KMods.EventOnly
-      mAdaMessages:
-        - AdaMessage_TaskComplete
-      mToastIcon: DeliveryTaskIcon
-      mToastText: "Pure Super Ingot production unlocked!"
-      mCoordinate:
-        X: -1
-        Y: 1
-        # Above -> (-1, 0): AboveAndLeft
-      mParentTask: Above
-      bRequireAllParents: true
-      bIsEndless: false
-    # force-unlocked by HandleUnlock on completion
-      mSchematics:
-        - /Game/YourMod/Schematics/Schematic_PureSuperIngot.Schematic_PureSuperIngot_C
-      mRewards:
-        - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
-          Amount: 500
-      mCosts:
-        - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
-          Amount: 100
+      mItems:
+      - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
+        Amount: 500
 ```
 
 Five nodes, four edges: `Root` has no parent (the tree's entry point), `Above`/`Right` each depend
@@ -341,5 +336,5 @@ doesn't move in the tree.
 `DeliveryTask_UnlockSuperIngot` above is the unlock example: its `mSchematics` force-unlocks
 `Schematic_PureSuperIngot` via `HandleUnlock` on completion, regardless of whether the player could
 normally research or purchase it another way the same mechanism `unlocks:` / `dependencies:` use
-on schematics themselves, just triggered from a delivery-task completion instead. `mRewards`/
+on schematics themselves, just triggered from a delivery-task completion instead. `mRewardObjects`/
 `mCosts` on that same node are the plain item grant/cost, independent of the schematic unlock.

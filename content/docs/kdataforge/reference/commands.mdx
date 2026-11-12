@@ -77,8 +77,9 @@ through the in-game editor. Launch with `-KDFDebug` to enable it from startup.
 ## Load profiling
 
 Use `KDF.Profile 1` for load phase timings and counters, or `KDF.Profile 2` for additional stage
-and handler timings. `KDF.Profile 0` disables profiling unless the game was launched with `-KDFProfile`, which enables
-at least level 1 from startup. The `KDFProfile` log category emits `kind=initial` or `kind=reload` blocks and separate
+and handler timings. Launch with `-KDFProfile=<n>` to select level 0, 1, or 2 before initial loading;
+values are clamped to 0–2. The bare `-KDFProfile` flag selects level 1. The effective level is the higher
+of the command-line level and the CVar, so `KDF.Profile 0` cannot lower a startup level. The `LogKDFProfile` log category emits `kind=initial` or `kind=reload` blocks and separate
 `kind=registration` blocks, joined by `generation`. Headers include `world` and `total_ms`; rows use
 `phase=<name> ms=<milliseconds> count=<samples>` and `counter=<name> count=<value>`, followed by
 `end kind=<kind> generation=<generation>`. Memory rows
@@ -87,6 +88,12 @@ process-wide high-water mark. Document file bytes are filesystem sizes sampled a
 count built documents, while class and operation counters cover the load thread. Registration rows
 count requests sent to the registry and invalid requests rejected locally. Registration performed inside
 a load is included in that load block.
+
+At level 1, `stage_application` covers stage application after `document_conditions`, including
+configuration finalization and generated sound options. Aggregate phases exclude time recorded by
+nested aggregate phases. `unattributed` reports `total_ms` minus those aggregate phases, exposing
+remaining overhead or gaps. Level-2 `stage_*` and `handler_*` samples are nested detail and must not
+be added to the aggregate sum.
 
 ## Reflection commands
 
@@ -116,3 +123,29 @@ KDF.ApplyToAssets /Game/FactoryGame/Recipes
 Review and save the dirty packages to make the edits permanent. This command does not modify player
 configuration value files. See [UE Editor integration](/kdataforge/reference/editor-integration)
 for supported targets and safety limits.
+
+## Resolve a property name
+
+Run `KDF.ResolveProperty <ClassOrStructPath> <PropertyName>`, for example
+`KDF.ResolveProperty /Script/KAPI.KAPIDataAssetBase mIsDisabled`. The log prints the lookup
+stage (`exact`, `case-tolerant`, `redirect`, or `none`), current property name, and owning type.
+
+At level 2, sound detail phases are `sound_read_decode`, `sound_identity_bank`, `sound_cache`,
+`sound_event_load`, and `sound_asset_publish`. `sound_preparation_wall` measures elapsed preparation;
+worker sums overlap and must not be added to wall time or level 1 phases. Event call sums are
+`sound_candidate_load`, `sound_stable_load`, and `sound_unload`.
+Sound counters are `sound_jobs`, `sound_encoded_bytes`, `sound_pcm_bytes`, `sound_frames`,
+`sound_frames_ogg`, `sound_frames_flac`, `sound_frames_wav`, `sound_bank_bytes`, `sound_cache_hits`, `sound_cache_misses`, `sound_bytes_compared`,
+`sound_bytes_written`, `sound_lock_wait_us` (zero: cache IO uses no shared lock),
+`sound_candidates_created`, `sound_stable_created`, `sound_stable_reused`,
+`sound_events_loaded`, and `sound_events_reused`. PCM bytes/frames count actual decoding;
+a prepared-cache hit contributes zero. Cache verification still reads and hashes the bank.
+
+
+## KDF.PrepareForTravel
+
+`KDF.PrepareForTravel [fingerprint]` synchronously prepares world-independent content before travel,
+with an empty provider value map. After initial loading, reuse is allowed in any world. A reload requires returning to the main menu. An omitted fingerprint
+always reloads; an equal non-empty fingerprint can reuse verified unchanged inputs. The log prints
+`applied`, `reused`, `reason`, and `generation`. See
+[pre-travel integration](/kdataforge/developers/integrate-kdataforge#preparing-content-before-map-travel).

@@ -286,7 +286,7 @@ assets:
 ```
 
 A one-time task (`bIsEndless: false`, the default) can also force-unlock a schematic and grant
-rewards on completion, via `mSchematics`/`mRewards`/`mCosts`:
+rewards on completion, via `mSchematics`/`mRewardObjects`/`mCosts`:
 
 ```yaml
 - id: DeliveryTask_UnlockSuperIngot
@@ -295,20 +295,22 @@ rewards on completion, via `mSchematics`/`mRewards`/`mCosts`:
     mCoordinate:
       X: 1
       Y: 2
-    mName: "Unlock: Pure Super Ingot"
+    mName: 'Unlock: Pure Super Ingot'
     mParentTask: Above
     bRequireAllParents: true
-  # force-unlocked on completion
     mSchematics:
-      - /Game/YourMod/Schematics/Schematic_PureSuperIngot.Schematic_PureSuperIngot_C
-    mRewards:
+    - /Game/YourMod/Schematics/Schematic_PureSuperIngot.Schematic_PureSuperIngot_C
+    mCosts:
+    - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
+      Amount: 100
+  rewards:
+  - class: /KPrivateCodeLib/Rewards/BP_DeliveryItemReward.BP_DeliveryItemReward_C
+    properties:
+      mItems:
       - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
         Amount: 500
-    mCosts:
-      - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
-        Amount: 100
 ```
 
-The full property set (including the Endless-only fields `mPoolElements`/`mTaskRewards`/`mMaxTasks`/
+The full property set (including the Endless-only fields `mPoolElements`/`mRewardObjects`/`mMaxTasks`/
 `mAmountMultiplierCurve`/`mAbsolutMaxItemAmount`) is demonstrated in [KDataForge's own reference
 sample pack](/kdataforge/getting-started), `showcase-delivery-task.dataasset.yml`.

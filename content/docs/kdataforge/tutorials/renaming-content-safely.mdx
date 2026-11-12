@@ -147,7 +147,7 @@ ID changes.
   underscores, so it doesn't fix a typo or a case mismatch.
 - **How to verify a redirect took effect:** `ApplyRedirects` logs one line per entry to
   the game log at `Log` severity (visible without enabling `KDF.Debug`):
-  `[LogKDataForge] Redirect: /KDataForge/Gen/MyPack.Gen_MyPack_OldId -> /KDataForge/Gen/MyPack.Gen_MyPack_NewId`.
+  `[LogKDFModule] Redirect: /KDataForge/Gen/MyPack.Gen_MyPack_OldId -> /KDataForge/Gen/MyPack.Gen_MyPack_NewId`.
   `/kdf report` shows load diagnostics (errors/warnings/tombstones) but doesn't list applied
   redirects directly, so the log is the source of truth here.
 - **Accidentally renamed a pack `ref`:** there's no redirect fix (see above). The practical options

@@ -9,7 +9,7 @@ Most of the reference pages nearby cover generated **classes** such as buildings
 schematics. Data assets are different: they are `UDataAsset` **instances**, meaning objects rather
 than classes. KDataForge accepts any `UDataAsset` subclass for `type: dataasset`. KAPI and many
 RefinedR&D assets are `UPrimaryDataAsset` subclasses, so consumer subsystems can discover them
-through the asset registry and rescan them after KDataForge creates or edits instances.
+through the asset registry and rescan them after KDataForge creates or edits instances. After a reload, a generated data asset whose document does not apply is withdrawn from consumer scans and returns when its document applies again. Script-created and restart-bound assets are excluded.
 
 KDataForge can both **edit** existing instances, using plain `cdo` documents just like any other
 object, and **create** brand-new ones with `type: dataasset`. Use `dataasset` when a mod needs a
@@ -378,6 +378,46 @@ check the `Story message synchronization` log entry and use
 `getall FGStorySubsystem mAllMessages` in the game console. Verify playback with a fresh purchase
 of the target schematic.
 
+#### MAM tree introductions
+
+An availability dependency can check a condition without having a native Story event that starts
+a message. Vanilla material introductions normally use item-pickup triggers, while research-result
+messages use schematic-purchase triggers. KDF also connects the existing research-tree unlock
+event to tree-progression triggers for introductions that must follow the tree's availability.
+
+To play a generated message when a research tree becomes available, set `mTrigger` to the
+research-tree progression dependency and map the tree class to `ERTS_Unlocked`:
+
+```yaml
+type: dataasset
+assets:
+  - id: Message_MyTreeAvailable
+    class: /Script/FactoryGame.FGMessage
+    properties:
+      mTitle: Research available
+      mMessage: New material analysis is available in the MAM.
+      mCanBeQueued: true
+      mCanBeRepeated: false
+      mTrigger:
+        class: /Game/FactoryGame/AvailabilityDependencies/BP_ResearchTreeProgressionDependency.BP_ResearchTreeProgressionDependency_C
+        properties:
+          mResearchTrees:
+            /MyMod/Research/MyResearchTree.MyResearchTree_C: ERTS_Unlocked
+          mRequireAllTreesToBeMatched: true
+```
+
+Use the full research-tree class path ending in `_C`. This trigger responds to the host's new
+tree-unlock event, before the player purchases a research node. Other research-tree statuses
+remain available as conditions; this event integration handles `ERTS_Unlocked` only. Placing a
+dependency in `mConditions` alone never initiates playback.
+
+Normal Story conditions, sharing, subtitle/audio handling and played-message history still apply.
+Unlocks observed during world startup or while no player is connected wait in memory until Story
+and a player are ready. The pending queue belongs to that world session. Loading already unlocked
+trees or reloading KDF does not itself replay introductions. A seasonal tree must actually unlock
+before its introduction can trigger. Add `mAudioEvent` and timed `mSubtitles` as described in the
+[sound guide](/kdataforge/features/sounds/) for a voiced message.
+
 ## 2D image assets: `type: asset`
 
 Generated items and buildings need icons, and those icons have to come from somewhere. Your pack
@@ -477,3 +517,88 @@ their properties the same way. `/kdf report` lists every matched asset so you ca
 selection before tuning values. See
 [Editing Another Mod's Data Assets](/kdataforge/tutorials/editing-another-mods-data-assets) for a full walkthrough that
 starts from "I don't know this mod's class names yet" and ends with a working balance pack.
+
+## Delivery categories
+
+Delivery categories are Blueprintable `UFGCategory` subclasses, referenced as
+`TSubclassOf<UKAPIDeliveryCategory>`. Data lives on the CDO: `mDisplayName`,
+`mMenuPriority`, `mCategoryIcon`, read through UFGCategory static accessors. There is no
+description or disabled state. Null/unloaded references select the native concrete
+`/Script/KAPI.KAPIDeliveryCategoryGeneral` (localized General). Sort General first, then
+menu priority ascending, display name and class path. Category widget pins carry classes;
+wiki categoryId is the class path, while probe default-category tokens remain `default`.
+Coordinates and parents remain local to each category.
+
+KDF already supports arbitrary class generation with `type: class`; its fixed-kind
+`type: category` handler is unnecessary. Define before tasks reference the generated ID:
+
+```yaml
+type: class
+classes:
+  - id: LogisticsDelivery
+    parent: /Script/KAPI.KAPIDeliveryCategory
+    properties:
+      mDisplayName: Logistics
+      mMenuPriority: 10
+```
+
+Task data assets use `properties.mCategory: LogisticsDelivery`, or an installed class path
+such as `/YourMod/Delivery/BP_Logistics.BP_Logistics_C`. Categories are never `type: dataasset`.
+
+
+## Instanced rewards
+
+Use `rewards:` on a `type: dataasset` asset entry to replace its `mRewardObjects` instanced array. Each entry
+has a concrete `class` and optional `properties` mapping or operation list. The complete list is checked before
+replacement; one bad entry leaves the previous array intact. An empty list explicitly clears it. Reload replaces
+instead of appending. This key is not available on arbitrary `type: cdo` patches: patch an already-authored instance
+there. Existing `unlocks:` and `dependencies:` behavior is unchanged.
+
+Delivery tasks use the three concrete Blueprint children shown below. They require KAPI and KPrivateCodeLib with
+these classes installed. `mRequiredCompletion` is zero for every paid completion, or N for exactly completion N;
+finite tasks use completion 1. Rewards and real unlocks are distinct: keep top-level task `unlocks:` for the existing
+unconditional unlock behavior, and use a reward's nested `unlocks:` for an indexed unlock. Nested lists are allowed
+one level only; reward objects are not valid unlock children. Instanced classes may expose a native
+`bool CanBeInstancedIn(UObject* Owner, FName ArrayProperty)` placement predicate. Both list paths check it,
+including dry run; a rejected placement or mismatched predicate signature reports an error.
+
+```yaml
+type: dataasset
+assets:
+  - id: ExampleDelivery
+    class: /Script/KAPI.KAPIDeliveryTask
+    rewards:
+      - class: /KPrivateCodeLib/Rewards/BP_DeliveryItemReward.BP_DeliveryItemReward_C
+        properties:
+          mRequiredCompletion: 0
+          mItems:
+            - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
+              Amount: 10
+      - class: /KPrivateCodeLib/Rewards/BP_DeliverySinkPointReward.BP_DeliverySinkPointReward_C
+        properties:
+          mMode: Fixed
+          mBasePoints: 100
+          mMaxPointsPerCompletion: 10000
+      - class: /KPrivateCodeLib/Rewards/BP_DeliveryUnlockReward.BP_DeliveryUnlockReward_C
+        properties:
+          mRequiredCompletion: 1
+        unlocks:
+          - class: /Script/KPrivateCodeLib.KPCLDeliveryTaskAutoPoolSlotUnlock
+            properties:
+              mAmount: 1
+```
+
+Configure the task's name, description, icon, costs and dependencies as usual; the fragment illustrates rewards only.
+Item rewards use `mItems` arrays. KMods Coupons and artifacts are ordinary items. Sink modes are `Fixed`,
+`CalculatedFromCost`, or `WithFactor`; absence of a sink instance means no points. Fixed pays positive `mBasePoints`.
+WithFactor uses base × completion number ^ `mScaleFactor` (default 0.5). CalculatedFromCost values the quantities
+actually paid and multiplies by `mCostMultiplier` (default 1.5), or by the optional `mCostMultiplierCurve`. Fluids/gases
+use 50 points per 1000 native units by default. Both sink multiplier and task cost curves use zero-based completed
+count: keys (0,1.1),(24,2) cover 25 completions. One final nearest rounding, nonnegative int64 saturation and
+`mMaxPointsPerCompletion` cap apply; zero cap means uncapped. Reward definitions stay on the asset; progress stays
+in the saved task state. No direct coupon payout is used for sink rewards.
+
+Old task reward fields have been removed without redirects. Existing assets need an explicit structural authoring
+conversion; loading old tagged properties does not populate `mRewardObjects`. Do not resave old task assets before
+preserving their previous reward data. Use Blueprint reward children to supply Vanilla unlock-interface presentation;
+UI compatibility still depends on the chosen Vanilla widget's concrete casts and tooltip behavior.

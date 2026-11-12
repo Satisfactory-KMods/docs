@@ -73,7 +73,7 @@ patches:
 ```
 
 If the short name matches **more than one** loaded class, KDataForge logs an `Error` to
-`LogKDataForge` listing every match. It still applies the patch, using the first match sorted by
+`LogKDFModule` listing every match. It still applies the patch, using the first match sorted by
 full class path, so the result stays deterministic. Prefer the full class path in published packs
 to avoid relying on load order. This shortcut is meant for quick local tweaks.
 
@@ -578,3 +578,9 @@ below to choose the narrowest useful selector:
 Filters combine: `producedIn:` + `ingredient:` + `where:` on one entry select recipes that satisfy
 all three. Prefer the narrowest combination that still describes what you mean, and check
 `/kdf report` to see exactly which classes were patched.
+
+## Renamed properties
+
+A mod update can rename a property. Old names keep working when the mod provides a property redirect. With updated reflection data, VS Code shows an informational `property.renamed` diagnostic naming the current property. Use its quick fix to replace just the old path segment. Switch to current names when updating your pack. This also applies to inherited properties and fields inside structs. At runtime, using an old name produces a Warning in `/kdf report` once per source file, owning type, and old name per load; the operation still applies.
+
+See [property targeting](/kdataforge/features/targeting) and the [YAML reference](/kdataforge/reference/yaml-schema).
