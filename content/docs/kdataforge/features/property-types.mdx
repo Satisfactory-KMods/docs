@@ -101,15 +101,15 @@ sequence for several flags:
 For one flag:
 
 ```yaml
-mParentTask: Above
+mParentTask: EKAPIDeliveryTaskParent::Above
 ```
 
 For several flags:
 
 ```yaml
 mParentTask:
-  - Above
-  - Left
+  - EKAPIDeliveryTaskParent::Above
+  - EKAPIDeliveryTaskParent::Left
 ```
 
 For `set`, KDataForge also accepts a sequence, a `|`-joined string, or a raw pre-computed
@@ -119,12 +119,12 @@ These are three equivalent ways to set the same flags:
 
 ```yaml
 mParentTask:
-  - Above
-  - Left
+  - EKAPIDeliveryTaskParent::Above
+  - EKAPIDeliveryTaskParent::Left
 ```
 
 ```yaml
-mParentTask: "Above|Left"
+mParentTask: "EKAPIDeliveryTaskParent::Above|Left"
 ```
 
 ```yaml
@@ -132,8 +132,11 @@ mParentTask: 3 # Above (1) | Left (2)
 ```
 
 :::caution
-Plain integer bitmask handling requires a build with `WITH_METADATA`, property `Bitmask` and
-`BitmaskEnum` metadata, and the referenced enum already loaded. For enums marked `Bitflags`, named
+Qualified `set` values work in packaged games when the named enum is loaded. Use enum qualifiers
+for portable packs. Unqualified names require property metadata and work only in the editor. The
+`append`, `prepend`, `remove`, and `clear` bitmask operations still require property metadata.
+Without that metadata, enum values are interpreted as mask values, so index-valued enums are not
+suitable for packaged qualified flags. With metadata, for enums marked `Bitflags`, named
 flags support both declared mask values
 (`UseEnumValuesAsMaskValuesInEditor=true`) and bit indices. Bit indices `0` through `63`
 map to `1 << index` and must fit the reflected property width. This applies to both signed
@@ -160,10 +163,9 @@ Negative enum values and values-as-masks using bit `63` are unsupported: Unreal 
 `UEnum` values as signed `int64`. This restriction does not affect bit-index `63`, whose enum
 value is the positive integer `63`.
 
-If property metadata is stripped or the enum cannot be resolved, a plain integer property falls
-back to ordinary numeric conversion and its normal signed or unsigned range. Named bitmask forms
-and bitmask mutation operations are unavailable. Do not assume named integer bitmasks work in a
-Shipping build; check whether that build retains metadata. Enum-backed properties have their own
+When property metadata is stripped, qualified names still work for `set` if their enum is loaded;
+unqualified names and bitmask mutation operations are unavailable. A missing or ambiguous enum
+or a qualifier that disagrees with available property metadata is an error. Enum-backed properties have their own
 conversion path; see [Enums](#enum-typed-enum-class-and-tenumasbyte). See
 [Operations](/kdataforge/features/operations#bitmask-operations) for mutation ops and
 [Delivery Task Trees](/kdataforge/examples/delivery-task) for every `EKAPIDeliveryTaskParent` bit.

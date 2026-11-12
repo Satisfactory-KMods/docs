@@ -89,11 +89,10 @@ property path because KDataForge writes through Unreal reflection.
 | `ESchematicType` | `EST_Custom`, `EST_Cheat`, `EST_Tutorial`, `EST_Milestone`, `EST_Alternate`, `EST_Story`, `EST_MAM`, `EST_ResourceSink`, `EST_HardDrive`, `EST_Prototype`, `EST_Customization` |
 | `ETakeDamagePlayerInteraction` | `Any`, `PlayerWasDamaged`, `PlayerDealtDamage` |
 
-Plain integer bitmask names and mutation operations require `WITH_METADATA`, property `Bitmask`
-and `BitmaskEnum` metadata, and the referenced enum already loaded. If metadata is stripped or
-the enum cannot be resolved, `mEvents` follows ordinary `uint8` conversion instead. Shipping builds
-must retain metadata for named integer bitmasks. The values above are mask values; bit-index enums
-use different metadata-driven conversion. See
+Qualified `set` names such as `EElevatorDependencyEvent::BeginMove` work in packaged games
+when the enum is loaded. Unqualified names and bitmask mutation operations require editor property
+metadata. The values above are mask values; bit-index enums use different metadata-driven conversion
+and are not suitable for qualified flags when property metadata is absent. See
 [Property Types](/kdataforge/features/property-types#bitmask-integer-properties-with-bitmaskenum-metadata)
 for the full mode and width rules.
 

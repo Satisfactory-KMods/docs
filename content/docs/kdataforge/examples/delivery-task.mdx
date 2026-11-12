@@ -35,13 +35,10 @@ node itself**:
 
 Every flag set on a node must point at a coordinate some other node in the tree actually occupies,
 or the node is rejected at load time. Use one flag name for one parent and a YAML sequence for
-multiple parents. When property metadata and the loaded enum are available under `WITH_METADATA`,
-KDataForge resolves and ORs scalar names, sequences, and `|`-joined strings (`"Above|Left"`).
+multiple parents. Qualify the enum in `set` values, for example
+`"EKAPIDeliveryTaskParent::Above|Left"`, to work in packaged games when the enum is loaded.
 `EKAPIDeliveryTaskParent` declares mask values, so `Above` (`1`) and `Left` (`2`) combine to `3`.
-Raw integer masks such as `3` are accepted by `set` only; `append`/`prepend` and `remove` require
-names. If property metadata is stripped or the enum cannot be resolved, this integer property
-uses ordinary numeric conversion; named bitmask forms and mutations are unavailable. Shipping
-builds must retain metadata for these named examples. See
+Unqualified names and bitmask mutation operations require editor property metadata. See
 [Property Types](/kdataforge/features/property-types#bitmask-integer-properties-with-bitmaskenum-metadata)
 for mask-value versus bit-index rules and width limits.
 
@@ -49,7 +46,7 @@ for mask-value versus bit-index rules and width limits.
 marked parent. This is useful behind an endless parent:
 
 ```yaml
-mParentTask: Bottom
+mParentTask: EKAPIDeliveryTaskParent::Bottom
 mRequiredParentCompletions: 10
 ```
 
@@ -159,7 +156,7 @@ assets:
     mCoordinate:
       X: -2
       Y: 0
-    mParentTask: Above
+    mParentTask: EKAPIDeliveryTaskParent::Above
     bRequireAllParents: true
     bIsEndless: false
     mCosts:
@@ -188,7 +185,7 @@ assets:
     mCoordinate:
       X: -1
       Y: -1
-    mParentTask: Left
+    mParentTask: EKAPIDeliveryTaskParent::Left
     bRequireAllParents: true
     bIsEndless: true
     mPoolElements:
@@ -231,8 +228,8 @@ assets:
       X: -1
       Y: 0
     mParentTask:
-    - Above
-    - Left
+    - EKAPIDeliveryTaskParent::Above
+    - EKAPIDeliveryTaskParent::Left
     bRequireAllParents: true
     bIsEndless: false
     mCosts:
@@ -261,7 +258,7 @@ assets:
     mCoordinate:
       X: -1
       Y: 1
-    mParentTask: Above
+    mParentTask: EKAPIDeliveryTaskParent::Above
     bRequireAllParents: true
     bIsEndless: false
     mSchematics:

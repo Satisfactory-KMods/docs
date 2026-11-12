@@ -217,12 +217,10 @@ feature isn't part of Satisfactory Plus, it only needs **`KAPI` + `KPrivateCodeL
 example below is illustrative.
 
 The interesting part is `mParentTask` accepting **more than one flag at once**. Use one scalar name
-for one parent or a YAML sequence for several. With `WITH_METADATA`, retained property metadata,
-and the enum already loaded, KDataForge resolves and ORs names or `|`-joined strings (`"Above|Left"`).
-This enum declares mask values: `Above` (`1`) and `Left` (`2`) combine to `3`. Raw integer masks such
-as `3` are accepted by `set` only; `append`/`prepend` and `remove` require named flags. Stripped
-metadata or an unresolved enum leaves ordinary integer conversion without named bitmask forms or
-mutations. Shipping builds must retain metadata for these named examples. See
+for one parent or a YAML sequence for several. Qualify the enum for packaged games, for example
+`"EKAPIDeliveryTaskParent::Above|Left"`; the enum must be loaded. This enum declares mask values:
+`Above` (`1`) and `Left` (`2`) combine to `3`. Unqualified names and bitmask mutation operations
+require editor property metadata. See
 [Property Types](/kdataforge/features/property-types#bitmask-integer-properties-with-bitmaskenum-metadata)
 for mask-value versus bit-index rules and width limits.
 
@@ -258,7 +256,7 @@ assets:
         X: 0
         Y: 1
       mName: "Single-Parent Child"
-      mParentTask: Above
+      mParentTask: EKAPIDeliveryTaskParent::Above
       bRequireAllParents: true
 
   - id: DeliveryTask_Child_Right
@@ -268,7 +266,7 @@ assets:
         X: 1
         Y: 0
       mName: "Sibling Child"
-      mParentTask: Left # points back at (0, 0): the root
+      mParentTask: EKAPIDeliveryTaskParent::Left # points back at (0, 0): the root
       bRequireAllParents: true
 
   - id: DeliveryTask_Child_AboveAndLeft
@@ -280,8 +278,8 @@ assets:
       mName: "Two-Parent Child"
     # multiple flags set in parallel
       mParentTask:
-        - Above # points to (1, 0)
-        - Left # points to (0, 1); both nodes must exist in the tree
+        - EKAPIDeliveryTaskParent::Above # points to (1, 0)
+        - EKAPIDeliveryTaskParent::Left # points to (0, 1); both nodes must exist in the tree
       bRequireAllParents: true # AND: both parents must be completed
 ```
 
@@ -296,7 +294,7 @@ rewards on completion, via `mSchematics`/`mRewardObjects`/`mCosts`:
       X: 1
       Y: 2
     mName: 'Unlock: Pure Super Ingot'
-    mParentTask: Above
+    mParentTask: EKAPIDeliveryTaskParent::Above
     bRequireAllParents: true
     mSchematics:
     - /Game/YourMod/Schematics/Schematic_PureSuperIngot.Schematic_PureSuperIngot_C

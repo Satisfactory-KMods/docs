@@ -226,8 +226,9 @@ integer `BitmaskEnum` properties. Without `bitmaskMode`, enum-backed properties 
 membership when complete option values are available. For plain integer bitmasks, an absent mode
 limits editor checks; runtime still requires a valid enum result and a value that fits the property.
 Missing metadata, an unloaded enum, or an ambiguous short name keeps the
-numeric fallback. Export does not load an enum merely to resolve this metadata. Runtime support
-requires `WITH_METADATA` and retained metadata; exported hints do not restore stripped runtime metadata.
+numeric fallback. Export does not load an enum merely to resolve this metadata. Unqualified names and bitmask mutation operations require retained runtime property metadata;
+exported hints do not restore stripped metadata. Qualified `set` values resolve a loaded enum in
+packaged games without property metadata.
 
 These hints describe available editor choices. Runtime value conversion still follows
 [Property Types](/kdataforge/features/property-types#bitmask-integer-properties-with-bitmaskenum-metadata),

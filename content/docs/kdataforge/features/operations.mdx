@@ -170,9 +170,9 @@ mDisplayName: 'Reinforced Iron Ingot' # set is implied
 ### Bitmask operations
 
 `set` accepts one flag name or a sequence of flag names. KDataForge resolves and ORs names from the
-property's `BitmaskEnum`. Raw numeric masks are accepted by `set` only. Plain integer bitmask
-handling requires `WITH_METADATA`, retained property metadata, and an already-loaded enum; missing
-metadata or an unresolved enum leaves ordinary integer conversion. See
+property's `BitmaskEnum`. Qualified `set` values such as `EKAPIDeliveryTaskParent::Above` work in
+packaged games when the enum is loaded. Unqualified names and bitmask mutation operations require
+editor property metadata. Raw numeric masks are accepted by `set` only. See
 [Property Types](/kdataforge/features/property-types#bitmask-integer-properties-with-bitmaskenum-metadata)
 for named mask/index forms, width limits, and Shipping-build limitations.
 
