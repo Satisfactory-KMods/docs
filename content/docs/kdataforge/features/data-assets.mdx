@@ -552,12 +552,13 @@ Use `rewards:` on a `type: dataasset` asset entry to replace its `mRewardObjects
 has a concrete `class` and optional `properties` mapping or operation list. The complete list is checked before
 replacement; one bad entry leaves the previous array intact. An empty list explicitly clears it. Reload replaces
 instead of appending. This key is not available on arbitrary `type: cdo` patches: patch an already-authored instance
-there. Existing `unlocks:` and `dependencies:` behavior is unchanged.
+there. `dependencies:` continues to populate the task dependency array.
+
+Legacy task-level `unlocks:` and `properties.mSchematics` are deprecated but remain accepted. After existing rewards, KDataForge appends an unlock reward with `mRequiredCompletion: 0` for endless tasks or `1` for one-time tasks. It then appends a schematic reward with `mRequiredCompletion: 1` for one-time tasks; endless tasks ignore legacy schematics. Empty unlock lists add no reward. Schematic and dependency fields on other objects are unchanged.
 
 Delivery tasks use the three concrete Blueprint children shown below. They require KAPI and KPrivateCodeLib with
 these classes installed. `mRequiredCompletion` is zero for every paid completion, or N for exactly completion N;
-finite tasks use completion 1. Rewards and real unlocks are distinct: keep top-level task `unlocks:` for the existing
-unconditional unlock behavior, and use a reward's nested `unlocks:` for an indexed unlock. Nested lists are allowed
+finite tasks use completion 1. Put unlocks in an unlock reward's nested `unlocks:` list. Nested lists are allowed
 one level only; reward objects are not valid unlock children. Instanced classes may expose a native
 `bool CanBeInstancedIn(UObject* Owner, FName ArrayProperty)` placement predicate. Both list paths check it,
 including dry run; a rejected placement or mismatched predicate signature reports an error.

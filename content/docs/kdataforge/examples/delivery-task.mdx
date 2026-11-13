@@ -106,7 +106,7 @@ field (`mName`/`mDescription`/`mIcon`/`mIsDisabled`/`mPriority`/`mTags`) and eve
 field set (`mPoolElements`/`mRewardObjects`/`mMaxTasks`/`mAmountMultiplierCurve`/
 `mAbsolutMaxItemAmount`) that a One-Time node never sets; every other node stays One-Time
 (`bIsEndless: false`) and sets the complete One-Time field set (`mRewardObjects`/`mCosts`, plus
-`mSchematics` on the last node):
+a schematic reward on the last node):
 
 ```yaml
 type: dataasset
@@ -261,8 +261,6 @@ assets:
     mParentTask: EKAPIDeliveryTaskParent::Above
     bRequireAllParents: true
     bIsEndless: false
-    mSchematics:
-    - /Game/YourMod/Schematics/Schematic_PureSuperIngot.Schematic_PureSuperIngot_C
     mCosts:
     - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
       Amount: 100
@@ -272,6 +270,11 @@ assets:
       mItems:
       - ItemClass: /Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot.Desc_IronIngot_C
         Amount: 500
+  - class: /KPrivateCodeLib/Rewards/BP_DeliverySchematicReward.BP_DeliverySchematicReward_C
+    properties:
+      mRequiredCompletion: 1
+      mSchematics:
+      - /Game/YourMod/Schematics/Schematic_PureSuperIngot.Schematic_PureSuperIngot_C
 ```
 
 Five nodes, four edges: `Root` has no parent (the tree's entry point), `Above`/`Right` each depend
@@ -280,9 +283,8 @@ case), and `UnlockSuperIngot` depends on `AboveAndLeft`.
 
 ## Instanced dependencies and unlocks
 
-Delivery-task data assets accept dedicated `dependencies:` and `unlocks:` lists alongside
-`properties:`. They append to `mTaskDependencies` and `mUnlocks`; generic property ops cannot
-construct these instanced subobjects.
+Delivery-task data assets accept `dependencies:` and `rewards:` alongside `properties:`.
+Use a reward's nested `unlocks:` list for instanced unlock objects.
 
 ```yaml
 assets:
@@ -293,12 +295,16 @@ assets:
         properties:
           mSchematics:
             - Schematic_MyPrerequisite
-    unlocks:
-      - class: /Script/FactoryGame.FGUnlockGiveItem
+    rewards:
+      - class: /KPrivateCodeLib/Rewards/BP_DeliveryUnlockReward.BP_DeliveryUnlockReward_C
         properties:
-          mItemsToGive:
-            - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
-              Amount: 25
+          mRequiredCompletion: 1
+        unlocks:
+          - class: /Script/FactoryGame.FGUnlockGiveItem
+            properties:
+              mItemsToGive:
+                - ItemClass: /Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C
+                  Amount: 25
 ```
 
 Known native paths automatically remap to Blueprint implementations; exact Blueprint paths remain
@@ -330,10 +336,9 @@ doesn't move in the tree.
 
 ## Unlock example force-unlocking a schematic
 
-`DeliveryTask_UnlockSuperIngot` above is the unlock example: its `mSchematics` force-unlocks
-`Schematic_PureSuperIngot` via `HandleUnlock` on completion, regardless of whether the player could
-normally research or purchase it another way the same mechanism `unlocks:` / `dependencies:` use
-on schematics themselves, just triggered from a delivery-task completion instead. `mRewardObjects`/
+`DeliveryTask_UnlockSuperIngot` above is the unlock example: its schematic reward unlocks
+`Schematic_PureSuperIngot` on completion, regardless of whether the player could
+normally research or purchase it another way. `mRewardObjects`/
 `mCosts` on that same node are the plain item grant/cost, independent of the schematic unlock.
 
 Delivery reward definitions derive from `UObject`, not `UFGUnlock`. The task owns them through

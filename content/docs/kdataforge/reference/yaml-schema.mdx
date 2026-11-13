@@ -1061,10 +1061,13 @@ Existing data assets (KAPI's, RRDA's, any mod's) are already **editable** via `c
 (`target:` object path, `allAssetsOfClass:`, `matchTag:`). The `dataasset` type is only for
 creating new instances.
 
-Data-asset entries may also contain `unlocks:` and `dependencies:` lists. They append instanced
-objects to `mUnlocks` and `mTaskDependencies` when selected class exposes those arrays. This is
-intended for `UKAPIDeliveryTask`; incompatible classes report missing array at runtime. Entry shape
-and native-to-Blueprint remapping match schematic lists.
+Data-asset `dependencies:` creates instanced task dependencies. Delivery tasks use `rewards:` for
+reward objects, including nested `unlocks:` on unlock rewards. Legacy task-level `unlocks:` and
+`properties.mSchematics` are deprecated: after existing rewards, they become an unlock reward with
+`mRequiredCompletion: 0` for endless tasks or `1` for one-time tasks, followed by a schematic
+reward with `mRequiredCompletion: 1` for one-time tasks. Endless tasks ignore legacy schematics;
+an empty unlock list creates no reward. Other classes retain their own unlock and dependency fields.
+See [data assets](/kdataforge/features/data-assets#instanced-rewards) for examples.
 
 ## Float and vector curve assets (`type: curve`)
 
