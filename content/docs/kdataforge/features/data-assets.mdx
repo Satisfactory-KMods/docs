@@ -522,8 +522,9 @@ starts from "I don't know this mod's class names yet" and ends with a working ba
 
 Delivery categories are Blueprintable `UFGCategory` subclasses, referenced as
 `TSubclassOf<UKAPIDeliveryCategory>`. Data lives on the CDO: `mDisplayName`,
-`mMenuPriority`, `mCategoryIcon`, read through UFGCategory static accessors. There is no
-description or disabled state. Null/unloaded references select the native concrete
+`mMenuPriority`, `mCategoryIcon`, and optional localized `mDescription`. The description defaults
+to empty; presentation depends on the delivery UI consuming it. There is no disabled state.
+Null/unloaded references select the native concrete
 `/Script/KAPI.KAPIDeliveryCategoryGeneral` (localized General). Sort General first, then
 menu priority ascending, display name and class path. Category widget pins carry classes;
 wiki categoryId is the class path, while probe default-category tokens remain `default`.
@@ -539,6 +540,7 @@ classes:
     parent: /Script/KAPI.KAPIDeliveryCategory
     properties:
       mDisplayName: Logistics
+      mDescription: Supplies for the logistics network.
       mMenuPriority: 10
 ```
 
