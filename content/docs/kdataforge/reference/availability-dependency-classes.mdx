@@ -105,7 +105,8 @@ Run `Mods/GameFeatures/KDataForge/Tools/scan_instanced_class_catalog.py` inside 
 combines Asset Registry's transitive derived-class set and Blueprint `ParentClass` tags with native
 header metadata, then writes `Saved/KDataForge/instanced-class-catalog.json` by default. Set
 `KDF_CLASS_CATALOG_OUTPUT` to write a temp comparison file instead. The bundled
-`KDataForge-Linter/src/kdataforge_linter/catalogs/instanced_classes.json` snapshot already matches
+`crates/kdf-validation/data/instanced_classes.json` snapshot in
+[kdataforge-tools](https://github.com/Satisfactory-KMods/kdataforge-tools) already matches
 the current Unreal scan, so it does not need regeneration unless classes or Blueprint variants
 change.
 

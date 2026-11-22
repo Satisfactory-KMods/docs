@@ -1,23 +1,27 @@
 ---
 title: Lint your pack
-description: Run standalone KDataForge Linter or KPatchwork policy linter before starting game or opening pull request.
+description: Validate KDataForge packs with the kdf CLI, lint an addon against its host pack, and run the check in CI before starting the game or opening a pull request.
 sidebar:
   order: 3
 ---
 
-The standalone [KDataForge Linter](https://github.com/Satisfactory-KMods/KDataForge-Linter)
-validates packs with bundled schemas. Pass the `lint` subcommand and a path:
+The `kdf` command line tool from [kdataforge-tools](https://github.com/Satisfactory-KMods/kdataforge-tools)
+validates packs with the same Rust core as the VS Code language server. Pass the `lint` subcommand
+and one or more paths:
 
 ```text
-kdataforge-linter lint DataForge
-kdataforge-linter lint DataForge --format github
-kdataforge-linter lint DataForge --format json
-kdataforge-linter lint DataForge --allow-unknown-types
+kdf lint DataForge
+kdf lint DataForge --format github
+kdf lint DataForge --format json
+kdf lint DataForge --allow-unknown-types
 ```
 
 Useful options include `--schema-dir <dir>` for extra schemas, `--allow-schema-override` when a
 custom schema intentionally replaces a bundled one, `--allow-unknown-types` for handler types that
-the linter does not know yet, `--warnings-as-errors`, and `--format text|json|github`.
+the linter does not know yet, `--external-pack <REF>` for host packs outside the lint root (see
+[Lint an addon against its host pack](#lint-an-addon-against-its-host-pack)),
+`--warnings-as-errors`, and `--format text|json|github|sarif`. Show every option with
+`kdf lint --help`.
 
 It also checks instanced `FGUnlock` and `FGAvailabilityDependency` references in schematics,
 research trees, and delivery-task data assets. Native classes with known Blueprint implementations,
@@ -30,61 +34,31 @@ warnings only. They do not turn an otherwise valid pack into exit code `1` unles
 [Availability Dependency Classes](/kdataforge/reference/availability-dependency-classes) document
 bundled inventory.
 
-## KPatchwork policy schemas
+## Get the CLI
 
-[KPatchwork repository](https://github.com/Satisfactory-KMods/KPatchwork) runs this same
-`kdataforge-linter` executable, pinned through its `pyproject.toml` and `uv.lock`. Repository-local
-schemas under `ci/schemas` override selected bundled schemas with KPatchwork policy, such as its
-required player-facing pack description.
-
-Its [public `DataForge` directory](https://github.com/Satisfactory-KMods/KPatchwork/tree/main/DataForge)
-also provides maintained examples of complete compatibility packs. Use their YAML as examples of
-pack organization and conditional integrations, while keeping the repository-specific policy
-fields described below separate from the runtime grammar.
-
-The linter is also the validation step used by KPatchwork's pull-request CI. It reports every issue
-it finds in one run: warnings are printed but do not fail the command, while errors produce exit
-code `1`.
-
-Run KPatchwork's exact CI-equivalent command from its repository root:
+Install a [Rust toolchain](https://rustup.rs/) and Git, then build `kdf` from source:
 
 ```bash
-uv run --locked kdataforge-linter lint DataForge --schema-dir ci/schemas --allow-schema-override --format github
+git clone https://github.com/Satisfactory-KMods/kdataforge-tools.git
+cd kdataforge-tools
+cargo build --locked --release --bin kdf
 ```
 
-## Get the linter
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then clone
-KPatchwork:
-
-```bash
-git clone https://github.com/Satisfactory-KMods/KPatchwork.git
-cd KPatchwork
-```
-
-KPatchwork currently requires Python 3.11 or newer. `uv run --locked` creates the required Python
-environment from the repository's lockfile, so you do not need to install PyYAML manually.
+The binary is `target/release/kdf` (`kdf.exe` on Windows). Put it on your `PATH` or call it by its
+full path. KDataForge Tools for VS Code bundles the same validator for the editor; the standalone
+binary is what you run in a terminal or in CI.
 
 ## Choose the correct root
 
-The positional `<path>` after `lint` is the directory searched recursively for `pack.yml` files and
-YAML documents. Every manifest must be at least one directory below that path.
-
-For the standard standalone layout from [Getting Started](/kdataforge/getting-started),
-pass `<your-mod>`, not its `DataForge` child:
+Each `<path>` after `lint` is a directory searched recursively for `pack.yml` files and YAML
+documents. For the standard standalone layout from [Getting Started](/kdataforge/getting-started),
+pass either `<your-mod>` or its `DataForge` child:
 
 ```text
 <your-mod>/
   DataForge/
     pack.yml
     faster-smelting.cdo.yml
-```
-
-From the cloned KPatchwork directory, its pinned executable can also lint an external mod without
-the repository policy override:
-
-```bash
-uv run --locked kdataforge-linter lint "<your-mod>"
 ```
 
 For a repository containing several nested packs, pass their common container instead:
@@ -95,9 +69,156 @@ For a repository containing several nested packs, pass their common container in
 | `<your-mod>/DataForge/<pack-name>/pack.yml`       | `<your-mod>/DataForge` |
 | `KPatchwork/DataForge/<category>/<pack>/pack.yml` | `DataForge`            |
 
-The linter examines every `.yml` and `.yaml` below the selected root. Choose the narrowest root that
-still leaves at least one directory between the root and each `pack.yml`; otherwise unrelated YAML
-files may be reported as being outside a pack.
+The linter examines every `.yml` and `.yaml` below each selected root. Choose the narrowest root
+that contains your packs; unrelated YAML files below the root may be reported as being outside a
+pack.
+
+## Lint an addon against its host pack
+
+An addon pack usually lists a pack from another mod in its `dependencies`. When you lint the addon
+repository on its own, that host pack is not below the lint root, so the linter reports
+`semantic.dependency-missing`:
+
+```yaml
+ref: SFPAddonWaterDam
+name: Water Dam
+version: 1.0.0
+dependencies:
+  - SatisfactoryPlusDataForge
+```
+
+```text
+error: DataForge/SFPAddonWaterDam/pack.yml:8:3[0]: dependency "SatisfactoryPlusDataForge" is missing, invalid, or self-referential (semantic.dependency-missing, $.dependencies)
+```
+
+Tell the linter that the host pack exists elsewhere with `--external-pack <REF>`. Use the host's
+`ref` from its `pack.yml`, and repeat the flag for each external pack:
+
+```bash
+kdf lint DataForge --external-pack SatisfactoryPlusDataForge
+```
+
+An external pack only satisfies the `dependencies` check. The linter does not read the host's
+documents, so it cannot check references into the host's content, and a dependency that is neither
+inside a lint root nor listed as external stays an error.
+
+### Keep the setting in `.kdf-editor.toml`
+
+Instead of repeating flags, commit a `.kdf-editor.toml` file next to your `DataForge` folder. The
+CLI and the VS Code extension both read it:
+
+```toml
+[lint]
+schema_dirs = ["ci/schemas"]
+allow_schema_override = true
+external_packs = ["SatisfactoryPlusDataForge"]
+```
+
+`--external-pack` flags add to `external_packs` from the file, so a one-off run can name an extra
+host without editing the file. Blank entries are ignored.
+
+The file is found from the first path you pass. For a root named `DataForge`, the file belongs in
+its parent folder (the repository root in the standard layout). For any other root, it belongs in
+that directory itself.
+
+### Lint several roots together
+
+To check an addon with the host pack's real files instead of an `external_packs` entry, pass every
+root in one command. All paths must be directories, and the packs from all roots are validated as
+one workspace:
+
+```bash
+kdf lint ../SatisfactoryPlus/DataForge DataForge --format github
+```
+
+Dependencies between the roots resolve, duplicate `ref` values across roots are reported, and the
+summary counts the packs of every root. Settings from `.kdf-editor.toml` come only from the first
+path, so list your own project first when its file configures `schema_dirs` or `external_packs`:
+
+```bash
+kdf lint DataForge ../SatisfactoryPlus/DataForge
+```
+
+Use several roots when you have the host checked out and want its packs validated too. Use
+`external_packs` when you only have your own repository, as in CI.
+
+## Run the linter in CI
+
+Build `kdf` once per run and lint on every pull request. The workflow below follows the one used by
+the [Satisfactory Plus Addons](https://github.com/Satisfactory-KMods/SatisfactoryPlusAddons)
+repository, whose `.kdf-editor.toml` supplies the schemas and the external host pack:
+
+```yaml
+name: Validate packs
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-packs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout KDataForge validator
+        uses: actions/checkout@v4
+        with:
+          repository: Satisfactory-KMods/kdataforge-tools
+          ref: feat/kdataforge-authoring-qol
+          path: .ci/kdataforge-tools
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .ci/kdataforge-tools
+      - name: Build kdf CLI
+        run: cargo build --manifest-path .ci/kdataforge-tools/Cargo.toml --locked --release --bin kdf
+      - name: Lint DataForge packs
+        run: .ci/kdataforge-tools/target/release/kdf lint DataForge --format github
+```
+
+`--format github` turns every finding into an annotation on the pull request. Pin `ref` to
+`feat/kdataforge-authoring-qol`, or to a tag or commit that includes `--external-pack` support
+(`main` does not include it yet), if you need reproducible runs. To lint without `.kdf-editor.toml`,
+add the flags to the last command, for example `--external-pack SatisfactoryPlusDataForge`.
+
+The workflow fails on exit code `1`. Skip the lint step in repositories that do not contain a
+`pack.yml` yet, for example with `find DataForge -name pack.yml -type f -print -quit | grep -q .`
+in a shell condition.
+
+## KPatchwork policy schemas
+
+The [KPatchwork repository](https://github.com/Satisfactory-KMods/KPatchwork) validates packs with
+the Rust `kdf` CLI. Repository-local schemas under `ci/schemas` override selected bundled schemas
+with KPatchwork policy, such as its required player-facing pack description, and `.kdf-editor.toml`
+enables those overrides automatically. Its pull-request CI reports every issue in one run: warnings
+are printed but do not fail the command, while errors produce exit code `1`.
+
+Run KPatchwork's CI-equivalent command from its repository root:
+
+```bash
+kdf lint DataForge --schema-dir ci/schemas --allow-schema-override --format github
+```
+
+When `.kdf-editor.toml` is present at the repository root, `kdf lint DataForge --format github`
+applies the same schema directory and override settings.
+
+Its [public `DataForge` directory](https://github.com/Satisfactory-KMods/KPatchwork/tree/main/DataForge)
+also provides maintained examples of complete compatibility packs. Use their YAML as examples of
+pack organization and conditional integrations, while keeping the repository-specific policy
+fields described below separate from the runtime grammar.
+
+The legacy Python `kdataforge-linter` is deprecated and not maintained for new grammar or
+`--external-pack`. Older Python releases may report newer documents such as `type: sublevel`,
+`type: resourcenode`, or top-level `remove:` as unknown root types or unexpected fields; use `kdf`
+before treating such a diagnostic as authoritative.
 
 ## KPatchwork policy fields
 
@@ -105,9 +226,6 @@ files may be reported as being outside a pack.
 KPatchwork's policy linter requires a `contributer` field spelled exactly this way. This is
 repository ownership metadata, not a required KDataForge runtime manifest field. A standalone pack
 can be valid at runtime and still fail this policy check when the field is absent.
-
-The current standalone KDataForge Linter schema also validates `contributer`, so it may report the
-same field. Treat that as current linter policy, not runtime grammar.
 
 Standalone schemas accept an optional string `description` in `pack.yml`. KPatchwork's override
 requires it because CI uses the text on its generated mod page. KDataForge runtime ignores it.
@@ -127,9 +245,9 @@ contributer:
 KPatchwork CI uses this value for ownership checks as well as linting. Changing the field in that
 repository requires maintainer approval.
 
-## What current standalone linter checks
+## What the linter checks
 
-The current linter checks:
+The linter checks:
 
 - YAML syntax, empty documents, and explicit `type` values in multi-document files;
 - pack manifests, semver-like versions, unique refs, dependencies, missing dependencies, and
@@ -146,24 +264,15 @@ The current linter checks:
 - symlinks, YAML outside a pack, and files that escape the selected root or pack directory.
 
 Unknown condition keys are warnings. Unknown document root types are warnings only when you pass
-`--allow-unknown-types`; otherwise the standalone linter reports them as errors because no schema
-was available. Structural problems, invalid values, missing files, and duplicate identities are
-errors.
+`--allow-unknown-types`; otherwise the linter reports them as errors because no schema was
+available. Structural problems, invalid values, missing files, and duplicate identities are errors.
 
-## Version notes
-
-Use a current standalone KDataForge Linter build when using newer runtime handlers. Current bundled
-schemas cover `type: sublevel`, `type: resourcenode`, and top-level `remove:` on `type: recipe`,
-`type: schematic`, and `type: research`, including remove-only documents.
-
-Older linter releases may report those documents as unknown root types or reject `remove:` as an
-unexpected field. In that case, update the linter before treating the diagnostic as authoritative.
 After linting, still verify in game with `/kdf report`; static schemas cannot prove runtime class
 resolution or another mod's installed content.
 
-## Bundled Rust CLI reports
+## Reports and exit codes
 
-KDataForge Tools also bundles the current Rust validator used by its language server:
+`kdf lint` writes text by default. The other formats are for tools:
 
 ```text
 kdf lint PATH --format json
@@ -175,33 +284,23 @@ kdf why PATH --format json --rule RULE_ID --line 12
 JSON and SARIF share stable rule IDs, UTF-16 source ranges, explanation IDs, and structured evidence.
 `why` explains only evidence emitted by validation/reflection; missing evidence stays unknown. Exit
 codes are `0` success, `1` lint findings under selected warning policy, `2` usage/configuration, and
-`3` internal failure. This Rust CLI is separate from the historical standalone Python linter above.
+`3` internal failure.
 
-KPatchwork may pin an older standalone release until its lockfile is updated. Its `ci/schemas`
-directory overrides only repository-policy schemas; it does not add every newer runtime handler.
-Use a current standalone build when checking new KDataForge grammar outside KPatchwork CI.
-
-## Read the result
-
-A successful run prints the number of packs and documents it checked:
+A successful text run prints the number of packs and documents it checked:
 
 ```text
 lint passed: 1 pack(s), 1 YAML document(s)
 ```
 
-Errors include the file and the failed rule. Fix every `error:` line, then run the same command
-again:
+Errors include the file, position, message, and rule ID. Fix every `error:` line, then run the same
+command again:
 
 ```text
-error: /path/to/pack.yml: version '1.0' is not semver-like
-error: /path/to/faster-smelting.cdo.yml: cdo.patches[0] requires properties
+error: /path/to/faster-smelting.cdo.yml:1:1[0]: "patches" is a required property (schema.required, $)
+lint failed: 1 error(s), 0 warning(s)
 ```
 
-The linter has no automatic-fix mode. Show current CLI options with:
-
-```bash
-uv run --locked kdataforge-linter lint --help
-```
+The linter has no automatic-fix mode.
 
 ## Scripted packs
 
@@ -232,7 +331,8 @@ import digests. These commands run without starting Satisfactory.
 
 The linter parses files without loading Unreal Engine or Satisfactory. It cannot prove that an
 asset or class path exists, that a reflected property has the expected runtime type, that another
-mod is installed, or that two otherwise valid packs produce the intended result together.
+mod is installed, or that two otherwise valid packs produce the intended result together. An
+`external_packs` entry is trusted, not verified.
 
 After linting, start the game and use
 [`/kdf report`](/kdataforge/getting-started#4-load-and-verify-the-pack) to check
