@@ -4,7 +4,7 @@ This matrix records the restructure boundary. All 66 pre-existing KDataForge pag
 routes and detailed content. New pages add player, concept, command, and developer paths instead of
 replacing the established feature, example, tutorial, reference, and architecture material.
 
-`KDataForgeJS` and `LoadBalancers` are outside this audit.
+`LoadBalancers` is outside this audit.
 
 ## Entry and onboarding
 

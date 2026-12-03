@@ -9,7 +9,7 @@ Most of the reference pages nearby cover generated **classes** such as buildings
 schematics. Data assets are different: they are `UDataAsset` **instances**, meaning objects rather
 than classes. KDataForge accepts any `UDataAsset` subclass for `type: dataasset`. KAPI and many
 RefinedR&D assets are `UPrimaryDataAsset` subclasses, so consumer subsystems can discover them
-through the asset registry and rescan them after KDataForge creates or edits instances. After a reload, a generated data asset whose document does not apply is withdrawn from consumer scans and returns when its document applies again. Script-created and restart-bound assets are excluded.
+through the asset registry and rescan them after KDataForge creates or edits instances. After a reload, a generated data asset whose document does not apply is withdrawn from consumer scans and returns when its document applies again. Restart-bound assets are excluded.
 
 KDataForge can both **edit** existing instances, using plain `cdo` documents just like any other
 object, and **create** brand-new ones with `type: dataasset`. Use `dataasset` when a mod needs a

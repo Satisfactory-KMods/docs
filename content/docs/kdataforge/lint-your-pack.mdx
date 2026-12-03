@@ -302,31 +302,6 @@ lint failed: 1 error(s), 0 warning(s)
 
 The linter has no automatic-fix mode.
 
-## Scripted packs
-
-The YAML linter checks documents only. If your pack also has TypeScript scripts, use the KDataForgeJS command
-line tool (`@sf-kmods/kdataforgejs-cli`) on the project folder:
-
-```bash
-npx @sf-kmods/kdataforgejs-cli game-data
-npx @sf-kmods/kdataforgejs-cli sync
-npx @sf-kmods/kdataforgejs-cli format
-npx @sf-kmods/kdataforgejs-cli check
-npx @sf-kmods/kdataforgejs-cli lint
-npx @sf-kmods/kdataforgejs-cli validate
-```
-
-`game-data` finds a Windows Steam/Epic or Linux Steam installation containing KDataForge and KDataForgeJS, loads the
-newest local save, waits for reflection export, exits the game, and imports `.kdataforge/satisfactory.kdfdata` plus
-generated declarations. `DataForge/typescript/kdataforgejs/index.d.ts` references smaller files grouped by symbol and
-Unreal path. They cover native and Blueprint classes present in the active export, including classes not named in the
-pack manifest. Pass `--game-path <root-or-executable>` to select an installation. Timeout is 15 minutes;
-`--timeout <seconds>` changes it. No console command or manual archive extraction is needed.
-
-`sync` derives imports, hashes, and reflected classes from source usage. `format` and `lint` use bundled Biome.
-`check` type-checks scripts against installed-game types. `validate` checks manifest, entry file, static imports, and
-import digests. These commands run without starting Satisfactory.
-
 ## What static linting cannot prove
 
 The linter parses files without loading Unreal Engine or Satisfactory. It cannot prove that an

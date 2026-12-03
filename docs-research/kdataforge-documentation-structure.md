@@ -104,7 +104,7 @@ KDataForge
     └── Compatibility strategy
 ```
 
-`KDataForgeJS` and `LoadBalancers` stay outside this work.
+`LoadBalancers` stays outside this work.
 
 ## Page patterns
 

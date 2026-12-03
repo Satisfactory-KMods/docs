@@ -1,13 +1,13 @@
 ---
 title: VS Code Extension & LSP
-description: Install KDataForge Tools for completion, diagnostics, linting, Codex and typed KDataForgeJS authoring.
+description: Install KDataForge Tools for YAML completion, diagnostics, linting, and Codex class search.
 sidebar:
   order: 6
 ---
 
 KDataForge Tools adds KDataForge authoring support to VS Code. Extension ID:
 `kmods.kdataforge`. It bundles the Rust language server, project linter, Codex class browser,
-KDataForgeJS declarations, snippets and Explorer actions. No separate editor application is needed.
+and YAML snippets. No separate editor application is needed.
 
 ## Install
 
@@ -51,6 +51,16 @@ reflection datapack, completion can suggest property names and value types. See
 [YAML Schema](/kdataforge/reference/yaml-schema#property-paths) for the exact syntax and
 the `$op` ambiguity rule.
 
+For scalar YAML fields, choose **Open With → KDataForge Content Form**. Use the YAML editor for
+nested structures. In the Command Palette, use **KDataForge: Explain Current Diagnostic** for
+validator details or export diagnostics as JSON or SARIF. Without validator evidence, the
+explanation returns “unknown” instead of guessing a cause.
+
+Localized text previews use only local `type: localization` documents and explicit `source`
+fallback; unresolved string tables stay unresolved. Icon previews accept only locally verified PNG
+data with archive and image size checks, and no remote image is fetched. Bundled documentation
+search in the Command Palette works offline.
+
 ## Import and bind game data
 
 1. Start a Satisfactory world with KDataForge and the mods your pack targets. After the world begins
@@ -77,31 +87,6 @@ state that limitation instead of treating missing metadata as success.
 
 For complete reflection-aware support, export classes with `--flattened`, functions with `--functions`,
 and non-texture assets with `--assets`.
-
-## KDataForgeJS projects
-
-Right-click a folder in Explorer and choose **KDataForgeJS: Create Project Here**. Generated projects
-receive the SDK bundled with the extension immediately, so TypeScript completion works before
-`npm install`.
-
-Available authoring actions:
-
-- **KDataForgeJS: Create Script** creates a typed handler without replacing existing files.
-- **KDataForgeJS: Refresh Built-in SDK** refreshes only the extension-managed SDK package.
-- `kdf-handler`, `kdf-meta` and `kdf-item` insert typed snippets.
-- TypeScript hover and CodeLens explain capabilities, authority, lifecycle, quotas, and unknown
-  policy facts without granting rights.
-- Content/class/file completion, guarded rename, verified reflection quick fixes, content forms,
-  JSON/SARIF export, diagnostic explanations, and offline docs search are available from standard
-  VS Code providers and the Command Palette.
-
-See [KDataForgeJS Authoring in VS Code](/kdataforge/reference/kdataforgejs-authoring) for limits and
-safe-refusal cases, and [KDataForgeJS Runtime API](/kdataforge/reference/kdataforgejs-api) for the
-runtime contracts shown by hover.
-
-Generated `package.json` files retain `@sf-kmods/kdataforgejs` and
-`@sf-kmods/kdataforgejs-cli` development dependencies. Install them when you need `kdf check`,
-`kdf lint`, `kdf sync`, `kdf format` or `kdf validate` outside VS Code.
 
 ## Other LSP clients
 

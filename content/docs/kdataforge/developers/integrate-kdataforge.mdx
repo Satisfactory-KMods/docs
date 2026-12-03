@@ -340,8 +340,8 @@ fingerprinting, provider semantics, save validation and multiplayer compatibilit
 
 Preparation uses the normal full reload and stage order. Class defaults, generated content, data
 assets, tags, localization, sink definitions and queued registrations are applied before returning.
-Script world binding, existing actor patches, world removals, resource-node operations and narrative
-world synchronization wait for destination world readiness. Registrations retain their existing
+Existing actor patches, world removals, resource-node operations and narrative world
+synchronization wait for destination world readiness. Registrations retain their existing
 per-world lifecycle. `session:` and `ags:` remain unavailable during preparation and can cause a
 second full reload when the destination world supplies their values. Avoid those dependencies for
 content whose defaults must be correct before saved actors are created.
@@ -354,7 +354,7 @@ exclusively to whole pack/document conditions and replaying those conditions pre
 Deferred-unavailable and evaluated-false both mean inactive. Any changed template substitution,
 element condition, op argument, unknown use site, provider error, or changed activation requires reload.
 Empty fingerprints always reload. A successful proof adopts the context and refreshed tracked reads
-without scripts, world effects or reload events. `prepare_reused_fingerprint` and
+without world effects or reload events. `prepare_reused_fingerprint` and
 `prepare_reused_outcome` distinguish the two reuse paths.
 
 The world-ready check uses the same equivalence rule, so unavailable/false transitions confined to
@@ -378,9 +378,9 @@ Level 2 also separates `reuse_proof_roots`, `reuse_proof_enumeration`, `reuse_pr
 `reuse_proof_stat`, `reuse_proof_read`, `reuse_proof_hash`, and `reuse_proof_conditions` timings.
 Unreadable or changed inputs cannot prove equality.
 
-Failures include an unfinished initial load, a busy loader, the wrong thread, an outgoing gameplay world when a reload is needed,
-native CDO helper assets requiring restart when a reload is needed, and tainted script state requiring recovery. Baseline restore
-errors or inputs changing during preparation latch a restart-required refusal; KDataForge does not claim
+Failures include an unfinished initial load, a busy loader, the wrong thread, and an outgoing
+gameplay world or native CDO helper assets when a reload is needed. Baseline restore errors or
+inputs changing during preparation latch a restart-required refusal. KDataForge does not claim
 transactional rollback of process-global state. Once latched, all preparation calls refuse new games
 and save loads until the game restarts. Normal reloads, including world-ready reloads, retain their
 existing behavior and do not clear this latch. Ordinary broken
