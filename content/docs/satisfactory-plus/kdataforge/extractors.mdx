@@ -7,65 +7,48 @@ sidebar:
 
 ## Create the DataAsset from YAML
 
-Create a `KAPIExtractorAllowList` DataAsset with `type: dataasset` to allow or
-disallow extractors and resources in Satisfactory Plus. This example registers
-one custom extractor and one custom resource:
+Register the two tags in a gameplay tag document.
 
 ```yaml
-# file: my-extractor-allowlist.dataasset.yml
+type: gametag
+tags:
+  - MyMod.Scanner.Extractor
+  - MyMod.Scanner.Resource
+```
+
+Add the tags to `mGameplayTags` on your existing descriptors with a CDO patch.
+Use the building descriptor for the extractor and the resource descriptor for the resource.
+Then define the allow list in a separate document.
+
+```yaml
 type: dataasset
-conditions:
-  hasMod: KAPI
 assets:
   - id: MyModExtractorAllowList
     class: /Script/KAPI.KAPIExtractorAllowList
     properties:
-      - path: mAllowedExtractors
+      mAllowedExtractorTags:
+        $op: append
         value:
-          - /Game/YourMod/Buildable/Build_YourExtractor.Build_YourExtractor_C
-      - path: mAllowedResources
+          - MyMod.Scanner.Extractor
+      mAllowedResourceTags:
+        $op: append
         value:
-          - /Game/YourMod/Resource/Desc_YourResource.Desc_YourResource_C
-      - path: mPriority
-        value: 0
+          - MyMod.Scanner.Resource
+      mPriority: 0
 ```
-
-Replace the two `/Game/YourMod/...` paths with classes from your mod. See
-[Adding KAPI data assets](/kdataforge/examples/kapi-data-assets/#ukapiextractorallowlist-registering-new-extractors-and-resources)
-for a longer example and packaging context. The [KAPI version of this guide](/satisfactory-plus/kapi/extractors/)
-explains the same properties for authors who create the DataAsset in Unreal Editor.
 
 ## Properties
 
-| Property              | Type                                                     | Description                                                                                       |
-| --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `mAllowedExtractors`  | `TArray<TSubclassOf<AFGBuildableResourceExtractorBase>>` | The list of extractor classes that are allowed.                                                   |
-| `mDisallowExtractors` | `TArray<TSubclassOf<AFGBuildableResourceExtractorBase>>` | The list of extractor classes that are disallowed.                                                |
-| `mAllowedResources`   | `TArray<TSubclassOf<UFGResourceDescriptor>>`             | The list of resource classes that are allowed.                                                    |
-| `mDisallowResources`  | `TArray<TSubclassOf<UFGResourceDescriptor>>`             | The list of resource classes that are disallowed.                                                 |
-| `mPriority`           | `int32`                                                  | Sort rank of this DataAsset. See _How the lists are resolved_ below for what it actually does.    |
+Use `mDisallowedExtractorTags` or `mDisallowedResourceTags` to exclude matching classes.
+Choose separate tags for independent rules. See the [KAPI filter guide](/satisfactory-plus/kapi/extractors/)
+for details on descriptor matching.
 
 ## How the lists are resolved
 
-All `KAPIExtractorAllowList` assets in the game are collected, sorted by `mPriority` (highest
-first, ties broken by asset path), and then applied one after another. Each asset adds its
-`mAllowed*` entries to the running set and removes its `mDisallow*` entries from it.
-
-Because the lists are applied in sequence, **the last asset to touch an entry decides it**. With
-the sort above, that is the lowest-priority asset. `mPriority` defaults to `-MAX_int32`, so an asset
-that never sets it is applied last and wins over one that does.
-
-:::caution
-This is the opposite of how `mPriority` resolves duplicates everywhere else in KAPI (miner and
-filtrator assets keep the highest-priority entry and discard the rest). Do not rely on the current
-ordering for conflict resolution between mods.
-:::
+KAPI checks assets in priority order. The first matching asset decides whether a class is allowed.
+If that asset both allows and disallows the same class, the disallow rule wins.
+Satisfactory Plus also excludes resources tagged `KMods.Scanner.Resource.Blocked`, even when allowed.
 
 ## Notes
 
-- KAPI does not create a new `UFGResourceDescriptor` for a new resource type.
-  `mAllowedResources` and `mDisallowResources` only reference existing resource
-  descriptor classes.
-
-See [Adding KAPI data assets](/kdataforge/examples/kapi-data-assets/) for
-`type: dataasset` examples of every KAPI type.
+These rules select existing classes. They do not create new resource descriptors or place resource nodes.

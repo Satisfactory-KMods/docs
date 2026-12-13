@@ -14,17 +14,17 @@ for its class definition.
 
 Prefer YAML? Follow the matching [KDataForge extractor allow-list guide](/satisfactory-plus/kdataforge/extractors/).
 
-![KAPIExtractorAllowList DataAsset properties in the editor](../../../assets/satisfactory-plus/kapi/extractor-asset.png)
-
 ## Properties
 
-| Property              | Type                                                     | Description                                                                                       |
-| --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `mAllowedExtractors`  | `TArray<TSubclassOf<AFGBuildableResourceExtractorBase>>` | The list of extractor classes that are allowed.                                                   |
-| `mDisallowExtractors` | `TArray<TSubclassOf<AFGBuildableResourceExtractorBase>>` | The list of extractor classes that are disallowed.                                                |
-| `mAllowedResources`   | `TArray<TSubclassOf<UFGResourceDescriptor>>`             | The list of resource classes that are allowed.                                                    |
-| `mDisallowResources`  | `TArray<TSubclassOf<UFGResourceDescriptor>>`             | The list of resource classes that are disallowed.                                                 |
-| `mPriority`           | `int32`                                                  | Sort rank of this DataAsset. See _How the lists are resolved_ below for what it actually does.    |
+Each filter is a gameplay tag container. A single matching tag is enough.
+
+| Filter | Where to assign the tags |
+| --- | --- |
+| `mAllowedResourceTags`, `mDisallowedResourceTags` | On the resource descriptor. |
+| `mAllowedExtractorTags`, `mDisallowedExtractorTags` | On the building descriptor whose `mBuildableClass` points to the extractor. |
+
+If there is no unique building descriptor for an extractor, its tags cannot match.
+Register and assign tags before scanner discovery.
 
 ### Properties inherited from `KAPIDataAssetBase`
 
@@ -41,20 +41,10 @@ Every KAPI DataAsset also has these properties:
 
 ## How the lists are resolved
 
-All `KAPIExtractorAllowList` assets in the game are collected, sorted by `mPriority` (highest
-first, ties broken by asset path), and then applied one after another. Each asset adds its
-`mAllowed*` entries to the running set and removes its `mDisallow*` entries from it.
-
-Because the lists are applied in sequence, **the last asset to touch an entry decides it**. With
-the sort above, that is the lowest-priority asset. `mPriority` defaults to `-MAX_int32`, so an asset
-that never sets it is applied last and wins over one that does.
-
-:::caution
-This is the opposite of how `mPriority` resolves duplicates everywhere else in KAPI (miner and
-filtrator assets keep the highest-priority entry and discard the rest). Do not rely on the current
-ordering for conflict resolution between mods.
-:::
+KAPI checks assets in priority order. The first matching asset decides whether a class is allowed.
+If that asset both allows and disallows the same class, the disallow rule wins.
+Satisfactory Plus also excludes resources tagged `KMods.Scanner.Resource.Blocked`, even when allowed.
 
 ## Notes
 
-- Creating the `UFGResourceDescriptor` subclass itself and placing resource nodes in the world is standard Satisfactory modding, outside KAPI's scope, and not covered here. `mAllowedResources`/`mDisallowResources` only register an already-existing resource class with SF+'s extractors.
+These rules select existing classes. They do not create new resource descriptors or place resource nodes.

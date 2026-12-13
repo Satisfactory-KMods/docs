@@ -247,26 +247,26 @@ The full property set: `mSlug`, `mEgg`, `mEggColor`, `mSlugTier`, `mChance`, `mP
 
 ### `UKAPIExtractorAllowList`: scanner/extractor allow lists
 
-Rather than a per-resource property, this asset is a compatibility table: which resource types a
-given extractor building is allowed (or explicitly disallowed) to mine, and the mirror image of
-which extractors a given resource accepts. That makes it the right place to hook up a new resource
-type, or a new miner added by another mod, so they recognize each other. Do this by appending to
-the relevant list instead of replacing it wholesale:
+Create an allow-list asset with tag filters, then assign those tags to the existing resource descriptors and building descriptors. Register custom tags with `type: gametag` before applying the asset and CDO patches. Extractor tags belong on the `UFGBuildingDescriptor` whose `mBuildableClass` is the extractor, not on the buildable actor.
 
 ```yaml
-type: cdo
-conditions:
-  hasMod: KAPI
-patches:
-  - allAssetsOfClass: /Script/KAPI.KAPIExtractorAllowList
+type: dataasset
+assets:
+  - id: MyModExtractorAllowList
+    class: /Script/KAPI.KAPIExtractorAllowList
     properties:
-      mAllowedExtractors:
+      mAllowedExtractorTags:
         $op: append
         value:
-          - /Game/FactoryGame/Buildable/Factory/MinerMk3/Build_MinerMk3.Build_MinerMk3_C
+          - MyMod.Scanner.Extractor
+      mAllowedResourceTags:
+        $op: append
+        value:
+          - MyMod.Scanner.Resource
+      mPriority: 0
 ```
 
-Other properties: `mAllowedResources`, `mDisallowResources`, `mDisallowExtractors`.
+Register these tags and patch `mGameplayTags` on the relevant descriptors in the same pack. Use unique tags for independent priority rules.
 
 ### `UKAPTooltipWidgetInjector`: tooltip widget injection
 

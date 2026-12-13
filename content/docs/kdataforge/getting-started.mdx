@@ -96,6 +96,11 @@ skips the affected file, document, or patch while loading continues. A warning r
 problem, such as an unknown root type or duplicate pack ref. Info diagnostics describe expected
 skips, such as a failed mod-version condition, and do not appear in `/kdf report`.
 
+The report shows up to 100 pack and loader diagnostics. Script providers have a separate
+limit of 100 diagnostics with codes starting with `KDF.Script.`. Check `LogKDFScriptDiagnostics`
+for up to 200 distinct script errors and warnings per load. When the next load starts, the log
+summarizes repeated messages and any entries beyond that limit.
+
 ## 5. Reload an edit
 
 After changing the YAML:

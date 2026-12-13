@@ -1,0 +1,22 @@
+---
+title: Pack Security Rules
+description: How to diagnose rejected pack files, values, and generated content in KDataForge.
+sidebar:
+  order: 10
+---
+
+## Checking a pack
+
+Use `/kdf report` as the host or server administrator and check the game log.
+A `KDF.Security.Denied` entry identifies the pack, the location, the rejected member, and the reason.
+Use those details to find the affected document.
+
+## What is refused
+
+| Area | Rule | What to check |
+| --- | --- | --- |
+| Classes | KDataForge restricts access to classes and members that expose file operations, networking, or process control. | Check the target class, its parent, and the property path in the rejected entry. |
+| Text | The policy rejects URLs with a scheme and network paths in text values. | Check display text, translations, and template values. |
+| Files | Pack documents must resolve inside the pack directory. | Check symbolic links and junctions if the log says a document resolves outside the pack. |
+| YAML | Each file is limited to 4 MiB and 64 levels of nesting. | Split large files for `KDF.Yaml.TooLarge` or simplify nested values for `KDF.Yaml.DepthExceeded`. |
+| Generated content | Each pack can record up to 2,048 generated classes and assets. | At the limit, the loader refuses new records and keeps existing ones. Check for unintended changes to generated IDs. |

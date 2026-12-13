@@ -174,38 +174,26 @@ assets:
 
 ## UKAPIExtractorAllowList: Registering new Extractors and Resources
 
-Unlike the other examples on this page, no shipped instance of this asset exists to read from the
-wiki data export has zero `UKAPIExtractorAllowList` entries. SF+ ships its own default allow-list
-as an existing default asset that mods normally `type: cdo` patch instead (see
-[Data Assets](/kdataforge/features/data-assets)); creating a brand new instance from scratch, as
-below, is mainly useful for a self-contained mod that wants its own allow-list rather than editing
-SF+'s. The values below are illustrative adjust the class paths to your own mod's classes. See
-[Extractors → Properties](/satisfactory-plus/kdataforge/extractors/) for the full property reference.
-
-This is the same "hooking up a new resource type" scenario described on that reference page: a new
-custom extractor building needs to go in `mAllowedExtractors` before SF+ will treat it as a valid
-extractor, and a new resource descriptor needs to go in `mAllowedResources` before any extractor
-will recognize it as extractable:
+Create an allow-list asset with tag filters, then assign those tags to the existing resource descriptors and building descriptors. Register custom tags with `type: gametag` before applying the asset and CDO patches. Extractor tags belong on the `UFGBuildingDescriptor` whose `mBuildableClass` is the extractor, not on the buildable actor.
 
 ```yaml
-# file: my-extractor-allowlist.dataasset.yml
 type: dataasset
-conditions:
-  hasMod: KAPI
 assets:
   - id: MyModExtractorAllowList
     class: /Script/KAPI.KAPIExtractorAllowList
     properties:
-      mAllowedExtractors:
-        - /Game/YourMod/Buildable/Build_YourExtractor.Build_YourExtractor_C
-      mAllowedResources:
-        - /Game/YourMod/Resource/Desc_YourResource.Desc_YourResource_C
-    # mDisallowExtractors and mDisallowResources omitted no exclusions.
+      mAllowedExtractorTags:
+        $op: append
+        value:
+          - MyMod.Scanner.Extractor
+      mAllowedResourceTags:
+        $op: append
+        value:
+          - MyMod.Scanner.Resource
       mPriority: 0
 ```
 
-`mPriority` defaults to `0`; raise it only if another mod's allow/disallow list needs to be
-overridden for this class (see the priority note on the reference page).
+Register these tags and patch `mGameplayTags` on the relevant descriptors in the same pack. Use unique tags for independent priority rules.
 
 ## `UKAPIDeliveryTask`: research-tree / delivery-task nodes
 
