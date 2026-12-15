@@ -52,6 +52,16 @@ items:
   `mResourceSinkPoints`, `mCategory`, `mGameplayTags`, …) are cataloged with more examples in
   [Balancing → Items](/kdataforge/examples/balancing#items-ufgitemdescriptor).
 
+## Conveyor belts and lifts
+
+KDataForge registers generated solid items (`mForm: RF_SOLID`) when a world loads. Set
+`properties.mConveyorMesh` to a static mesh asset or inherit one from the parent item.
+If the mesh is missing or uses the game's default item mesh, KDataForge supplies a placeholder.
+Liquids and gases stay out of the conveyor list.
+
+Load the same pack on the server and each client. After adding a new item, restart the session
+before putting it on a belt so the game can rebuild its conveyor lists.
+
 ## Generated class identity (the save-persistence contract)
 
 Every generated item lands in a deterministic package and class name, derived purely from the
