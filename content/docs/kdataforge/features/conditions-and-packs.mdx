@@ -171,6 +171,29 @@ redirects:
 Full worked example (rename `MySuperIngot` → `SuperIngotMk2` across a save):
 [End-to-End Pack → Renaming an id](/kdataforge/examples/end-to-end-pack#renaming-an-id-later-redirects).
 
+## Compatibility with legacy classes
+
+Only active packs contribute these optional manifest fields.
+
+- `preloadClasses` lists full class paths to load before any pack scans subclasses. Gate optional dependencies with pack conditions.
+- `classRedirects` maps old Blueprint class paths to generated IDs in this pack. KDF registers class and object redirects after applying defaults. The old mount must be absent and each target must exist. A conflict rejects the group. Test migration on a backup.
+- `classPatchExclusions` maps a base class path to exact class paths to skip in inherited CDO and actor patches. Other children and explicitly targeted classes remain eligible.
+
+```yaml
+preloadClasses:
+  - /Example/Machines/Build_Pump.Build_Pump_C
+classRedirects:
+  /LegacyMachines/Build_PumpMk2.Build_PumpMk2_C: Build_PumpMk2
+classPatchExclusions:
+  /Script/FactoryGame.FGBuildableWaterPump:
+    - /KDataForge/Gen/ExamplePack.Gen_ExamplePack_Build_PumpMk2
+```
+
+In an event rule, use `reconcileRecipe` only with `event: worldReady`, `once: false`, a nonempty
+`requiresSchematics` list and no other action types. The authority grants the recipe when all
+prerequisites are owned and withdraws it otherwise. This also runs after reload and relevant purchases.
+Use one rule per recipe. An explicit recipe removal takes precedence.
+
 ## include: file ordering inside a pack
 
 Documents in the same stage use deterministic relative-path order unless `include:` adds an
