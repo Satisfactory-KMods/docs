@@ -194,6 +194,12 @@ object, a live `UObject` such as a `UDataAsset` instance, or every asset matchin
 generate new content. One or more target selectors pick what gets patched, and one or more
 `properties:` ops describe the write:
 
+Optional document field `afterItems: true` runs the entire document after generated item
+classes exist and before the recipe handlers. The default is `false`. This option supports
+synchronous default/object property writes. It cannot be combined with actor-instance
+operations or `deferOneGameTick: true`.
+[Example with a generated item](/kdataforge/features/patching-cdo#referencing-generated-items-from-a-property-patch).
+
 ```yaml
 type: cdo
 patches:

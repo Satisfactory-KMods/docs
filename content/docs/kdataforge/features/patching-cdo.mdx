@@ -5,8 +5,8 @@ sidebar:
   order: 6
 ---
 
-This document type runs at the `CDOChanges` stage, after `GameTags`, `Assets`, and `Localization`,
-and before any content-generation stage. Its entries live under the `patches` key as a sequence.
+By default, this document type runs at the `CDOChanges` stage, after `GameTags`, `Assets`, and `Localization`,
+and before content generation. Its entries live under the `patches` key as a sequence.
 After saving YAML changes, run `/kdf reload` on the host or `KDF.Reload` in the host/server console,
 then `/kdf report` to inspect the new load.
 
@@ -47,6 +47,26 @@ patches:
 Each entry needs at least one selector and a non-empty `properties:` block. The current implementation
 accumulates matches when selectors are combined, but one selector per entry is easier to audit. One
 document can hold any number of patch entries.
+
+## Referencing generated items from a property patch
+
+Set `afterItems: true` next to `type: cdo` when a patch refers to classes created by
+`type: item` or another handler in the Items stage. KDataForge applies these documents
+after item generation and before recipe patches, including when preparing a save for travel.
+Dependencies and pack ordering also apply to these documents.
+
+```yaml
+type: cdo
+afterItems: true
+patches:
+  - target: /Game/FactoryGame/Recipes/Smelter/Recipe_IngotIron.Recipe_IngotIron_C
+    properties:
+      mIngredients[0].ItemClass: /KDataForge/Gen/MyPack.Gen_MyPack_Desc_CustomOre
+```
+
+Generate the descriptor with `type: item` first. The option applies to synchronous
+property writes on class defaults and objects. Keep actor-instance operations and
+`deferOneGameTick: true` in a separate document.
 
 ## Hard asset references in native defaults
 
